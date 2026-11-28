@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authService } from '../services/authService';
+import { httpClient } from '../services/httpClient';
 
 const AuthContext = createContext(null);
 
-const DEFAULT_GUEST = {
+export const DEFAULT_GUEST = {
+  userId: null,
   username: 'Khách',
   fullName: 'Khách (Chưa đăng nhập)',
   email: '',
@@ -15,23 +17,76 @@ const DEFAULT_GUEST = {
   age: 25,
   activityLevel: 'SEDENTARY',
   fitnessGoal: 'MAINTAIN',
+  healthConditions: '',
+  allergies: '',
 };
+
+function normalizeUserRecord(raw) {
+  if (!raw || typeof raw !== 'object') return DEFAULT_GUEST;
+  return {
+    ...DEFAULT_GUEST,
+    ...raw,
+    weightKg: parseFloat(raw.weightKg) || DEFAULT_GUEST.weightKg,
+    heightCm: parseFloat(raw.heightCm) || DEFAULT_GUEST.heightCm,
+    dailyCalorieGoal: parseInt(raw.dailyCalorieGoal, 10) || DEFAULT_GUEST.dailyCalorieGoal,
+    age: parseInt(raw.age, 10) || DEFAULT_GUEST.age,
+    healthConditions: raw.healthConditions || '',
+    allergies: raw.allergies || '',
+  };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(DEFAULT_GUEST);
   const [token, setToken] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
+  const accountSwitchListenersRef = useRef(new Set());
+
+  const notifyAccountSwitch = useCallback((nextUsername) => {
+    accountSwitchListenersRef.current.forEach((listener) => {
+      try {
+        listener(nextUsername);
+      } catch (e) {
+        console.warn('[NutriLens] Account switch listener error:', e);
+      }
+    });
+  }, []);
+
+  const subscribeAccountSwitch = useCallback((listener) => {
+    accountSwitchListenersRef.current.add(listener);
+    return () => {
+      accountSwitchListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const logout = useCallback(async () => {
+    await authService.logout();
+    setToken(null);
+    setUser(DEFAULT_GUEST);
+    setIsAuthenticated(false);
+    notifyAccountSwitch(null);
+  }, [notifyAccountSwitch]);
 
   useEffect(() => {
+    httpClient.setOnUnauthorized(() => {
+      logout();
+    });
+    return () => httpClient.setOnUnauthorized(null);
+  }, [logout]);
+
+  useEffect(() => {
+    let mounted = true;
     async function loadAuth() {
       try {
-        const storedToken = await authService.getStoredToken();
-        const storedUser = await authService.getStoredUser();
+        const [storedToken, storedUser] = await Promise.all([
+          authService.getStoredToken(),
+          authService.getStoredUser(),
+        ]);
 
+        if (!mounted) return;
         if (storedToken && storedUser) {
           setToken(storedToken);
-          setUser(storedUser);
+          setUser(normalizeUserRecord(storedUser));
           setIsAuthenticated(true);
         } else {
           setUser(DEFAULT_GUEST);
@@ -40,55 +95,65 @@ export function AuthProvider({ children }) {
       } catch (e) {
         console.warn('[NutriLens] Failed to restore session:', e);
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     }
     loadAuth();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const login = async (username, password) => {
-    setLoading(true);
-    try {
-      const data = await authService.login(username, password);
-      setToken(data.token);
-      setUser(data);
-      setIsAuthenticated(true);
-      return data;
-    } finally {
-      setLoading(false);
-    }
-  };
+  const login = useCallback(
+    async (username, password) => {
+      setLoading(true);
+      try {
+        const data = await authService.login(username, password);
+        const normalized = normalizeUserRecord(data);
+        setToken(data.token);
+        setUser(normalized);
+        setIsAuthenticated(true);
+        notifyAccountSwitch(normalized.username);
+        return normalized;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [notifyAccountSwitch]
+  );
 
-  const register = async (regData) => {
-    setLoading(true);
-    try {
-      const data = await authService.register(regData);
-      setToken(data.token);
-      setUser(data);
-      setIsAuthenticated(true);
-      return data;
-    } finally {
-      setLoading(false);
-    }
-  };
+  const register = useCallback(
+    async (regData) => {
+      setLoading(true);
+      try {
+        const data = await authService.register(regData);
+        const normalized = normalizeUserRecord(data);
+        setToken(data.token);
+        setUser(normalized);
+        setIsAuthenticated(true);
+        notifyAccountSwitch(normalized.username);
+        return normalized;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [notifyAccountSwitch]
+  );
 
-  const updateProfile = async (profileData) => {
-    setLoading(true);
-    try {
-      const updated = await authService.updateProfile(user.username, profileData);
-      setUser(updated);
-      return updated;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const logout = async () => {
-    await authService.logout();
-    setToken(null);
-    setUser(DEFAULT_GUEST);
-    setIsAuthenticated(false);
-  };
+  const updateProfile = useCallback(
+    async (profileData) => {
+      setLoading(true);
+      try {
+        const updated = await authService.updateProfile(user.username, profileData);
+        const normalized = normalizeUserRecord(updated);
+        setUser(normalized);
+        return normalized;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user.username]
+  );
 
   return (
     <AuthContext.Provider
@@ -101,6 +166,7 @@ export function AuthProvider({ children }) {
         register,
         updateProfile,
         logout,
+        subscribeAccountSwitch,
       }}
     >
       {children}

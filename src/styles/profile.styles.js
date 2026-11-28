@@ -33,6 +33,7 @@ export const profileStyles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textMuted,
     marginBottom: 8,
+    textAlign: 'center',
   },
   roleBadge: {
     backgroundColor: COLORS.cardMuted,
@@ -44,6 +45,41 @@ export const profileStyles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: COLORS.primary,
+  },
+  healthSummaryBanner: {
+    marginTop: SPACING.sm,
+    backgroundColor: COLORS.warningBg,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 6,
+    width: '100%',
+  },
+  healthSummaryText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#92400E',
+    textAlign: 'center',
+  },
+
+  // Wizard Launch Banner
+  wizardLaunchBtn: {
+    marginTop: SPACING.md,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: SPACING.base,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    width: '100%',
+  },
+  wizardLaunchText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
   },
 
   // Auth Switcher Tabs
@@ -86,12 +122,30 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: SPACING.md,
   },
+  formSubtitle: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginBottom: SPACING.md,
+    lineHeight: 17,
+  },
   rowInputs: {
     flexDirection: 'row',
     gap: 12,
   },
   rowInputHalf: {
     flex: 1,
+  },
+  errorBanner: {
+    backgroundColor: COLORS.dangerLight,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 8,
+    marginBottom: SPACING.md,
+  },
+  errorBannerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#B91C1C',
   },
 
   // Choice Pills (Gender, Activity, Goal)
@@ -122,6 +176,43 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.textWhite,
   },
 
+  // Clinical Health & Allergy Toggle Chips
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  healthChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.cardMuted,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  healthChipActive: {
+    backgroundColor: '#FEF3C7',
+    borderColor: COLORS.accent,
+  },
+  allergyChipActive: {
+    backgroundColor: COLORS.dangerLight,
+    borderColor: COLORS.danger,
+  },
+  healthChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  healthChipTextActive: {
+    color: '#92400E',
+    fontWeight: '700',
+  },
+  allergyChipTextActive: {
+    color: '#B91C1C',
+    fontWeight: '700',
+  },
+
   // Network Settings Card
   networkCard: {
     backgroundColor: COLORS.card,
@@ -129,14 +220,14 @@ export const profileStyles = StyleSheet.create({
     padding: SPACING.lg,
     marginBottom: SPACING.base,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: COLORS.border,
     ...SHADOWS.card,
   },
   networkHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   networkTitle: {
     fontSize: 15,
@@ -147,7 +238,69 @@ export const profileStyles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textMuted,
     marginBottom: SPACING.md,
-    lineHeight: 16,
+    lineHeight: 17,
+  },
+  networkUrlPreview: {
+    backgroundColor: COLORS.cardAlt,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 8,
+    marginBottom: SPACING.md,
+  },
+  networkUrlText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  networkActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: SPACING.xs,
+  },
+  pingBtn: {
+    flex: 1,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pingBtnText: {
+    color: COLORS.primaryDark,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  networkSaveBtn: {
+    flex: 1,
+    backgroundColor: COLORS.textSecondary,
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pingStatusBox: {
+    marginTop: SPACING.md,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 8,
+  },
+  pingStatusOk: {
+    backgroundColor: COLORS.successBg,
+  },
+  pingStatusFail: {
+    backgroundColor: COLORS.dangerLight,
+  },
+  pingStatusTextOk: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#065F46',
+  },
+  pingStatusTextFail: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
 
   // Action Buttons
@@ -165,13 +318,13 @@ export const profileStyles = StyleSheet.create({
     fontWeight: '700',
   },
   logoutBtn: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: COLORS.dangerLight,
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.md,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: SPACING.sm,
-    marginBottom: SPACING.xxl,
+    marginBottom: SPACING.base,
   },
   logoutBtnText: {
     color: '#DC2626',
