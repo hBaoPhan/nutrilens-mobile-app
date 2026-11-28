@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ApiConfig } from '../config/api';
 
 const ConfigContext = createContext(null);
@@ -6,39 +6,45 @@ const ConfigContext = createContext(null);
 export function ConfigProvider({ children }) {
   const [serverIp, setServerIp] = useState(ApiConfig.serverIp);
   const [serverPort, setServerPort] = useState(ApiConfig.serverPort);
-  const [aiPort, setAiPort] = useState(ApiConfig.aiPort);
   const [aiCustomUrl, setAiCustomUrl] = useState(ApiConfig.aiCustomUrl);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
     async function init() {
-      await ApiConfig.loadConfig();
-      setServerIp(ApiConfig.serverIp);
-      setServerPort(ApiConfig.serverPort);
-      setAiPort(ApiConfig.aiPort);
-      setAiCustomUrl(ApiConfig.aiCustomUrl);
+      const cfg = await ApiConfig.loadConfig();
+      if (!mounted) return;
+      setServerIp(cfg.serverIp);
+      setServerPort(cfg.serverPort);
+      setAiCustomUrl(cfg.aiCustomUrl);
       setIsReady(true);
     }
     init();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const updateConfig = async (newConfig) => {
-    await ApiConfig.saveConfig(newConfig);
-    if (newConfig.ip !== undefined) setServerIp(newConfig.ip);
-    if (newConfig.port !== undefined) setServerPort(newConfig.port);
-    if (newConfig.aiPort !== undefined) setAiPort(newConfig.aiPort);
-    if (newConfig.aiCustomUrl !== undefined) setAiCustomUrl(newConfig.aiCustomUrl);
-  };
+  const updateConfig = useCallback(async (newConfig) => {
+    const saved = await ApiConfig.saveConfig(newConfig);
+    setServerIp(saved.serverIp);
+    setServerPort(saved.serverPort);
+    setAiCustomUrl(saved.aiCustomUrl);
+    return saved;
+  }, []);
 
-  const getBaseUrl = () => ApiConfig.getBaseUrl();
-  const getAiServiceUrl = () => ApiConfig.getAiServiceUrl();
+  const getBaseUrl = useCallback(() => ApiConfig.getBaseUrl(), [serverIp, serverPort]);
+  const getAiServiceUrl = useCallback(
+    () => ApiConfig.getAiServiceUrl(),
+    [serverIp, serverPort, aiCustomUrl]
+  );
 
   return (
     <ConfigContext.Provider
       value={{
         serverIp,
         serverPort,
-        aiPort,
+        aiPort: serverPort,
         aiCustomUrl,
         updateConfig,
         getBaseUrl,

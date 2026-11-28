@@ -1,5 +1,7 @@
 export const FOODS_DATABASE = [
-  // 14 VIETNAMESE COMPOSITE DISHES
+  // ==============================================================================
+  // TIER 1: 14 VIETNAMESE COMPOSITE DISHES
+  // ==============================================================================
   {
     id: '1',
     foodCode: 'BANH_CUON',
@@ -211,7 +213,9 @@ export const FOODS_DATABASE = [
     density: 1.15,
   },
 
-  // 10 ATOMIC INGREDIENTS
+  // ==============================================================================
+  // TIER 2: 10 ATOMIC INGREDIENTS
+  // ==============================================================================
   {
     id: '15',
     foodCode: 'BOILED_EGG',
@@ -363,3 +367,31 @@ export const FOODS_DATABASE = [
     density: 1.05,
   },
 ];
+
+// Alias mapping between YOLOv8 taxonomy codes and backend/local database codes
+export const FOOD_CODE_ALIASES = {
+  BEEF_PHO: 'PHO_BO',
+  BROKEN_RICE: 'COM_TAM',
+};
+
+export function normalizeFoodCode(code) {
+  if (!code) return '';
+  const upper = String(code).trim().toUpperCase();
+  return FOOD_CODE_ALIASES[upper] || upper;
+}
+
+export function findFoodByCode(code, catalog = FOODS_DATABASE) {
+  const normalized = normalizeFoodCode(code);
+  if (!normalized) return null;
+  return (
+    catalog.find(
+      (item) => normalizeFoodCode(item.foodCode) === normalized
+    ) || null
+  );
+}
+
+export function getFoodsByCategory(category, catalog = FOODS_DATABASE) {
+  if (!category || category.toUpperCase() === 'ALL') return catalog;
+  const target = String(category).trim().toLowerCase();
+  return catalog.filter((item) => String(item.category || '').toLowerCase() === target);
+}
