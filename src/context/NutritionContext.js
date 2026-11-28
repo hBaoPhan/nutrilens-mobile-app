@@ -1,6 +1,19 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from 'react';
 import { nutritionService } from '../services/nutritionService';
+import { waterService } from '../services/waterService';
 import { useAuth } from './AuthContext';
+import {
+  calculateDailyMacroTargets,
+  calculateDailyWaterGoalMl,
+} from '../utils/biometricsCalculator';
 import { FOODS_DATABASE } from '../constants/foodsData';
 import { NUTRITION_TIPS } from '../constants/tipsData';
 
@@ -9,49 +22,60 @@ const NutritionContext = createContext(null);
 export function NutritionProvider({ children }) {
   const { user, isAuthenticated } = useAuth();
 
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
-  });
-  const [selectedMealFilter, setSelectedMealFilter] = useState('ALL'); // 'ALL' | 'BREAKFAST' | 'LUNCH' | 'DINNER'
+  const [selectedDate, setSelectedDate] = useState(() =>
+    new Date().toISOString().split('T')[0]
+  );
+  const [selectedMealFilter, setSelectedMealFilter] = useState('ALL');
 
-  const [mealLogs, setMealLogs] = useState([]);
+  const [allMealLogs, setAllMealLogs] = useState([]);
   const [foods, setFoods] = useState(FOODS_DATABASE);
   const [tips, setTips] = useState(NUTRITION_TIPS);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   const [recommendation, setRecommendation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load foods database & tips on mount
+  // Water Intake State with sequence guard (mirrors Unity waterSyncRequestSeq)
+  const [waterMl, setWaterMl] = useState(0);
+  const waterSyncSeqRef = useRef(0);
+
+  const waterGoalMl = useMemo(
+    () => calculateDailyWaterGoalMl(user.weightKg, user.activityLevel),
+    [user.weightKg, user.activityLevel]
+  );
+
   useEffect(() => {
+    let mounted = true;
     async function loadStaticData() {
       const [fetchedFoods, fetchedTips] = await Promise.all([
         nutritionService.fetchFoods(),
         nutritionService.fetchTips(user.fitnessGoal || 'ALL'),
       ]);
+      if (!mounted) return;
       if (fetchedFoods && fetchedFoods.length > 0) setFoods(fetchedFoods);
       if (fetchedTips && fetchedTips.length > 0) setTips(fetchedTips);
     }
     loadStaticData();
+    return () => {
+      mounted = false;
+    };
   }, [user.fitnessGoal]);
 
-  // Load meal logs and recommendation when user or selected date changes
   const refreshMealLogs = useCallback(async () => {
     if (!isAuthenticated || !user.username) {
-      setMealLogs([]);
+      setAllMealLogs([]);
       return;
     }
 
     setIsLoading(true);
     try {
-      const logs = await nutritionService.fetchMealLogs(user.username, selectedDate);
-      setMealLogs(logs || []);
+      const logs = await nutritionService.fetchMealLogs(user.username);
+      setAllMealLogs(Array.isArray(logs) ? logs : []);
     } catch (e) {
       console.warn('[NutriLens] Failed to refresh meal logs:', e);
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated, user.username, selectedDate]);
+  }, [isAuthenticated, user.username]);
 
   const refreshRecommendation = useCallback(async () => {
     try {
@@ -64,14 +88,100 @@ export function NutritionProvider({ children }) {
     }
   }, [isAuthenticated, user.username]);
 
+  const refreshWaterIntake = useCallback(async () => {
+    const userKey = isAuthenticated ? user.username : 'guest';
+    const cached = await waterService.getCachedWaterMl(userKey);
+    setWaterMl(cached);
+
+    if (!isAuthenticated) return;
+    const reqSeq = waterSyncSeqRef.current;
+    try {
+      const res = await waterService.fetchTodayWater(waterGoalMl);
+      if (res && reqSeq === waterSyncSeqRef.current) {
+        await waterService.setCachedWaterMl(userKey, res.amountMl);
+        setWaterMl(res.amountMl);
+      }
+    } catch (e) {
+      console.warn('[NutriLens Water] Sync today failed, keeping cached ml:', e?.message);
+    }
+  }, [isAuthenticated, user.username, waterGoalMl]);
+
   useEffect(() => {
     refreshMealLogs();
     refreshRecommendation();
-  }, [refreshMealLogs, refreshRecommendation]);
+    refreshWaterIntake();
+  }, [refreshMealLogs, refreshRecommendation, refreshWaterIntake]);
 
-  // Daily Totals Calculations for the selected date
+  const addWaterIntake = useCallback(
+    async (deltaMl) => {
+      const userKey = isAuthenticated ? user.username : 'guest';
+      const reqSeq = ++waterSyncSeqRef.current;
+
+      setWaterMl((prev) => {
+        const next = Math.max(0, Math.min(10000, prev + deltaMl));
+        waterService.setCachedWaterMl(userKey, next);
+        return next;
+      });
+
+      if (!isAuthenticated) return;
+
+      try {
+        const res = await waterService.addWater(deltaMl, waterGoalMl);
+        if (res && reqSeq === waterSyncSeqRef.current) {
+          await waterService.setCachedWaterMl(userKey, res.amountMl);
+          setWaterMl(res.amountMl);
+        }
+      } catch (e) {
+        console.warn('[NutriLens Water] Sync add failed:', e?.message);
+      }
+    },
+    [isAuthenticated, user.username, waterGoalMl]
+  );
+
+  const resetWaterIntake = useCallback(async () => {
+    const userKey = isAuthenticated ? user.username : 'guest';
+    const reqSeq = ++waterSyncSeqRef.current;
+
+    setWaterMl(0);
+    await waterService.setCachedWaterMl(userKey, 0);
+
+    if (!isAuthenticated) return;
+    try {
+      await waterService.resetTodayWater(waterGoalMl);
+      if (reqSeq === waterSyncSeqRef.current) {
+        setWaterMl(0);
+      }
+    } catch (e) {
+      console.warn('[NutriLens Water] Sync reset failed:', e?.message);
+    }
+  }, [isAuthenticated, user.username, waterGoalMl]);
+
+  // Meal logs filtered by selectedDate (YYYY-MM-DD)
+  const logsForSelectedDate = useMemo(() => {
+    return allMealLogs.filter((log) => {
+      if (!log.loggedAt) return false;
+      return String(log.loggedAt).slice(0, 10) === selectedDate;
+    });
+  }, [allMealLogs, selectedDate]);
+
+  // Map of YYYY-MM-DD -> total kcal across all fetched logs (used by Calendar DayGoalStatus!)
+  const dailyKcalMap = useMemo(() => {
+    const map = {};
+    allMealLogs.forEach((log) => {
+      const dateKey = log.loggedAt ? String(log.loggedAt).slice(0, 10) : null;
+      if (!dateKey) return;
+      map[dateKey] = (map[dateKey] || 0) + (parseFloat(log.totalKcal) || 0);
+    });
+    return map;
+  }, [allMealLogs]);
+
+  // Daily Summary for Today (Dashboard) or Selected Date
   const dailySummary = useMemo(() => {
     const dailyGoal = user.dailyCalorieGoal || 2000;
+    const todayIso = new Date().toISOString().split('T')[0];
+    const todayLogs = allMealLogs.filter(
+      (log) => log.loggedAt && String(log.loggedAt).slice(0, 10) === todayIso
+    );
 
     let consumedKcal = 0;
     let proteinG = 0;
@@ -81,7 +191,7 @@ export function NutritionProvider({ children }) {
     let lunchKcal = 0;
     let dinnerKcal = 0;
 
-    mealLogs.forEach((log) => {
+    todayLogs.forEach((log) => {
       const kcal = parseFloat(log.totalKcal) || 0;
       const p = parseFloat(log.totalProteinG) || 0;
       const c = parseFloat(log.totalCarbG) || 0;
@@ -101,10 +211,13 @@ export function NutritionProvider({ children }) {
     const remainingKcal = Math.max(0, dailyGoal - consumedKcal);
     const progressPercent = Math.min(100, Math.round((consumedKcal / dailyGoal) * 100));
 
-    // Target macros estimation based on standard 40% Carb / 30% Protein / 30% Fat
-    const targetProtein = Math.round((dailyGoal * 0.3) / 4);
-    const targetCarbs = Math.round((dailyGoal * 0.4) / 4);
-    const targetFat = Math.round((dailyGoal * 0.3) / 9);
+    const clinicalMacros = calculateDailyMacroTargets({
+      dailyGoalKcal: dailyGoal,
+      weightKg: user.weightKg,
+      activityLevel: user.activityLevel,
+      fitnessGoal: user.fitnessGoal,
+      healthConditionsCsv: user.healthConditions,
+    });
 
     return {
       dailyGoal,
@@ -114,62 +227,77 @@ export function NutritionProvider({ children }) {
       proteinG: Math.round(proteinG),
       carbsG: Math.round(carbsG),
       fatG: Math.round(fatG),
-      targetProtein,
-      targetCarbs,
-      targetFat,
+      targetProtein: clinicalMacros.proteinG,
+      targetCarbs: clinicalMacros.carbsG,
+      targetFat: clinicalMacros.fatG,
       breakfastKcal: Math.round(breakfastKcal),
       lunchKcal: Math.round(lunchKcal),
       dinnerKcal: Math.round(dinnerKcal),
     };
-  }, [mealLogs, user.dailyCalorieGoal]);
+  }, [allMealLogs, user]);
 
-  // Filtered meal logs based on meal filter tab
   const filteredMealLogs = useMemo(() => {
-    if (selectedMealFilter === 'ALL') return mealLogs;
-    return mealLogs.filter((log) => {
+    if (selectedMealFilter === 'ALL') return logsForSelectedDate;
+    return logsForSelectedDate.filter((log) => {
       const t = (log.mealType || '').toUpperCase();
       if (selectedMealFilter === 'BREAKFAST') return t === 'BREAKFAST' || t === 'SÁNG';
       if (selectedMealFilter === 'LUNCH') return t === 'LUNCH' || t === 'TRƯA';
       if (selectedMealFilter === 'DINNER') return t === 'DINNER' || t === 'TỐI';
       return true;
     });
-  }, [mealLogs, selectedMealFilter]);
+  }, [logsForSelectedDate, selectedMealFilter]);
 
-  const shuffleNextTip = () => {
+  const shuffleNextTip = useCallback(() => {
     if (!tips || tips.length === 0) return;
     setCurrentTipIndex((prev) => (prev + 1) % tips.length);
-  };
+  }, [tips]);
 
   const currentTip = tips[currentTipIndex] || tips[0] || null;
 
-  const addMealLog = async (logData) => {
-    const payload = {
-      userId: user.userId || null,
-      username: user.username,
-      mealType: logData.mealType,
-      loggedAt: logData.loggedAt || new Date().toISOString(),
-      totalVolumeCm3: logData.totalVolumeCm3,
-      totalWeightG: logData.totalWeightG,
-      totalKcal: logData.totalKcal,
-      totalProteinG: logData.totalProteinG,
-      totalCarbG: logData.totalCarbG,
-      totalFatG: logData.totalFatG,
-      arSnapshotUrl: logData.arSnapshotUrl || null,
-      userNotes: logData.userNotes || '',
-      items: logData.items,
-    };
+  const addMealLog = useCallback(
+    async (logData) => {
+      const payload = {
+        userId: user.userId || null,
+        username: user.username,
+        mealType: logData.mealType,
+        loggedAt: logData.loggedAt || new Date().toISOString(),
+        totalVolumeCm3: logData.totalVolumeCm3,
+        totalWeightG: logData.totalWeightG,
+        totalKcal: logData.totalKcal,
+        totalProteinG: logData.totalProteinG,
+        totalCarbG: logData.totalCarbG,
+        totalFatG: logData.totalFatG,
+        arSnapshotUrl: logData.arSnapshotUrl || null,
+        userNotes: logData.userNotes || '',
+        items: logData.items,
+      };
 
-    const saved = await nutritionService.createMealLog(payload);
-    await refreshMealLogs();
-    await refreshRecommendation();
-    return saved;
-  };
+      const saved = await nutritionService.createMealLog(payload);
+      await refreshMealLogs();
+      await refreshRecommendation();
+      return saved;
+    },
+    [user.userId, user.username, refreshMealLogs, refreshRecommendation]
+  );
 
-  const removeMealLog = async (id) => {
-    await nutritionService.deleteMealLog(id);
-    setMealLogs((prev) => prev.filter((item) => item.id !== id));
-    await refreshRecommendation();
-  };
+  const editMealLog = useCallback(
+    async (id, updates) => {
+      const updated = await nutritionService.updateMealLog(id, updates);
+      await refreshMealLogs();
+      await refreshRecommendation();
+      return updated;
+    },
+    [refreshMealLogs, refreshRecommendation]
+  );
+
+  const removeMealLog = useCallback(
+    async (id) => {
+      await nutritionService.deleteMealLog(id);
+      setAllMealLogs((prev) => prev.filter((item) => item.id !== id));
+      await refreshRecommendation();
+    },
+    [refreshRecommendation]
+  );
 
   return (
     <NutritionContext.Provider
@@ -179,17 +307,24 @@ export function NutritionProvider({ children }) {
         selectedMealFilter,
         setSelectedMealFilter,
         mealLogs: filteredMealLogs,
-        allDailyLogs: mealLogs,
+        allMealLogs,
+        dailyKcalMap,
         foods,
         tips,
         currentTip,
         shuffleNextTip,
         recommendation,
         dailySummary,
+        waterMl,
+        waterGoalMl,
+        addWaterIntake,
+        resetWaterIntake,
+        refreshWaterIntake,
         isLoading,
         refreshMealLogs,
         refreshRecommendation,
         addMealLog,
+        editMealLog,
         removeMealLog,
       }}
     >

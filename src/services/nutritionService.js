@@ -1,105 +1,72 @@
-import { ApiConfig } from '../config/api';
-import { authService } from './authService';
-import { FOODS_DATABASE } from '../constants/foodsData';
+import { API_ENDPOINTS } from '../config/api';
+import { httpClient } from './httpClient';
+import {
+  FOODS_DATABASE,
+  findFoodByCode,
+  getFoodsByCategory,
+} from '../constants/foodsData';
 import { NUTRITION_TIPS } from '../constants/tipsData';
 
 export const nutritionService = {
-  async getAuthHeaders() {
-    const token = await authService.getStoredToken();
-    const headers = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  },
-
   async fetchFoods(category = null) {
     try {
-      let url = `${ApiConfig.getBaseUrl()}/api/v1/nutrition/foods`;
-      if (category) url += `?category=${encodeURIComponent(category)}`;
-
-      const res = await fetch(url, { method: 'GET' });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          return data;
-        }
+      const data = await httpClient.get(API_ENDPOINTS.FOODS, {
+        query: category ? { category } : null,
+        auth: false,
+      });
+      if (Array.isArray(data) && data.length > 0) {
+        return data;
       }
     } catch (e) {
       console.warn('[NutriLens] Backend foods fetch failed, using local database:', e.message);
     }
 
-    if (category) {
-      return FOODS_DATABASE.filter(
-        (f) => f.category.toLowerCase() === category.toLowerCase()
-      );
-    }
-    return FOODS_DATABASE;
+    return getFoodsByCategory(category, FOODS_DATABASE);
   },
 
   async fetchMealLogs(username, date = null, mealType = null) {
     if (!username) return [];
-
     try {
-      let url = `${ApiConfig.getBaseUrl()}/api/v1/nutrition/meal-logs?username=${encodeURIComponent(username)}`;
-      if (date) url += `&date=${encodeURIComponent(date)}`;
-      if (mealType) url += `&mealType=${encodeURIComponent(mealType)}`;
-
-      const headers = await this.getAuthHeaders();
-      const res = await fetch(url, { method: 'GET', headers });
-      if (res.ok) {
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-      }
+      const data = await httpClient.get(API_ENDPOINTS.MEAL_LOGS, {
+        query: {
+          username,
+          date: date || undefined,
+          mealType: mealType && mealType !== 'ALL' ? mealType : undefined,
+        },
+        auth: true,
+      });
+      return Array.isArray(data) ? data : [];
     } catch (e) {
-      console.warn('[NutriLens] Failed to fetch meal logs from server:', e.message);
+      console.warn('[NutriLens] Failed to fetch meal logs:', e.message);
+      return [];
     }
-    return [];
   },
 
   async createMealLog(payload) {
-    const url = `${ApiConfig.getBaseUrl()}/api/v1/nutrition/meal-logs`;
-    const headers = await this.getAuthHeaders();
+    return httpClient.post(API_ENDPOINTS.MEAL_LOGS, payload, { auth: true });
+  },
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`Không thể lưu nhật ký: ${err || res.statusText}`);
+  async updateMealLog(id, { mealType, portionScale } = {}) {
+    const body = {};
+    if (mealType) body.mealType = mealType;
+    if (typeof portionScale === 'number' && Math.abs(portionScale - 1.0) > 0.01) {
+      body.portionScale = Number(portionScale.toFixed(2));
     }
-
-    return await res.json();
+    return httpClient.put(`${API_ENDPOINTS.MEAL_LOGS}/${id}`, body, { auth: true });
   },
 
   async deleteMealLog(id) {
-    const url = `${ApiConfig.getBaseUrl()}/api/v1/nutrition/meal-logs/${id}`;
-    const headers = await this.getAuthHeaders();
-
-    const res = await fetch(url, {
-      method: 'DELETE',
-      headers,
-    });
-
-    if (!res.ok) {
-      throw new Error('Xóa nhật ký bữa ăn thất bại');
-    }
+    await httpClient.delete(`${API_ENDPOINTS.MEAL_LOGS}/${id}`, { auth: true });
     return true;
   },
 
   async fetchTips(targetGoal = 'ALL') {
     try {
-      let url = `${ApiConfig.getBaseUrl()}/api/v1/tips`;
-      if (targetGoal && targetGoal !== 'ALL') {
-        url += `?targetGoal=${encodeURIComponent(targetGoal)}`;
-      }
-
-      const res = await fetch(url, { method: 'GET' });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) return data;
-      }
+      const data = await httpClient.get(API_ENDPOINTS.TIPS, {
+        query: targetGoal && targetGoal !== 'ALL' ? { targetGoal } : null,
+        auth: false,
+      });
+      if (Array.isArray(data) && data.length > 0) return data;
     } catch (e) {
       console.warn('[NutriLens] Backend tips fetch failed, using local tips:', e.message);
     }
@@ -108,47 +75,39 @@ export const nutritionService = {
 
   async fetchRecommendation(username = null) {
     try {
-      let url = `${ApiConfig.getBaseUrl()}/api/v1/nutrition/recommendations/next-meal`;
-      if (username) url += `?username=${encodeURIComponent(username)}`;
-
-      const res = await fetch(url, { method: 'GET' });
-      if (res.ok) {
-        return await res.json();
-      }
+      return await httpClient.get(API_ENDPOINTS.RECOMMENDATIONS_NEXT_MEAL, {
+        query: username ? { username } : null,
+        auth: true,
+      });
     } catch (e) {
       console.warn('[NutriLens] Backend recommendations fetch failed:', e.message);
+      return null;
     }
-    return null;
   },
 
   async multiVolumetricAnalyze(components, userWeightKg = 65) {
-    const url = `${ApiConfig.getBaseUrl()}/api/v1/nutrition/multi-volumetric-analyze`;
-    const headers = await this.getAuthHeaders();
-
     const payload = {
       userWeightKg: parseFloat(userWeightKg) || 65.0,
       components: components.map((c) => ({
         foodCode: c.foodCode,
-        volumeCm3: parseFloat(c.volumeCm3) || 100.0,
+        volumeCm3: parseFloat(c.volumeCm3) || 150.0,
         portionRatio: parseFloat(c.portionRatio) || 1.0,
       })),
     };
 
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        return await res.json();
+      const res = await httpClient.post(
+        API_ENDPOINTS.MULTI_VOLUMETRIC_ANALYZE,
+        payload,
+        { auth: true }
+      );
+      if (res && Array.isArray(res.components)) {
+        return res;
       }
     } catch (e) {
       console.warn('[NutriLens] Multi-volumetric API failed, calculating locally:', e.message);
     }
 
-    // Local volumetric calculation fallback matching Backend Core algorithms
     let totalEffectiveVolume = 0;
     let totalEstimatedWeight = 0;
     let totalCalories = 0;
@@ -157,20 +116,20 @@ export const nutritionService = {
     let totalFat = 0;
 
     const calculatedComponents = components.map((comp) => {
-      const matched = FOODS_DATABASE.find((f) => f.foodCode === comp.foodCode) || {
+      const matched = findFoodByCode(comp.foodCode) || {
         name: comp.foodCode,
         foodType: 'COMPOSITE_DISH',
         emoji: '🍽️',
         density: 1.0,
-        kcal: 150,
-        weightG: 100,
+        kcal: 180,
+        weightG: 120,
         proteinG: 10,
-        carbsG: 15,
-        fatG: 5,
+        carbsG: 18,
+        fatG: 6,
       };
 
       const ratio = comp.portionRatio || 1.0;
-      const volume = comp.volumeCm3 || 150;
+      const volume = comp.volumeCm3 || matched.volumeCm3 || 150;
       const effectiveVol = volume * ratio;
       const weight = effectiveVol * (matched.density || 1.0);
       const factor = weight / (matched.weightG || 100);
@@ -188,7 +147,7 @@ export const nutritionService = {
       totalFat += f;
 
       return {
-        foodCode: comp.foodCode,
+        foodCode: matched.foodCode || comp.foodCode,
         displayName: matched.name,
         foodType: matched.foodType,
         emoji: matched.emoji,
@@ -201,8 +160,9 @@ export const nutritionService = {
       };
     });
 
-    const runningMinutes = Math.ceil(totalCalories / 10);
-    const briskWalkingMinutes = Math.ceil(totalCalories / 4.5);
+    const safeWeight = parseFloat(userWeightKg) || 65;
+    const runKcalPerMin = (8.3 * 3.5 * safeWeight) / 200;
+    const walkKcalPerMin = (3.8 * 3.5 * safeWeight) / 200;
 
     return {
       summaryTitle: `Phân Tích Dinh Dưỡng (${components.length} thành phần)`,
@@ -213,9 +173,10 @@ export const nutritionService = {
       totalProteinGrams: Math.round(totalProtein * 10) / 10,
       totalCarbGrams: Math.round(totalCarbs * 10) / 10,
       totalFatGrams: Math.round(totalFat * 10) / 10,
-      runningMinutesNeeded: runningMinutes,
-      briskWalkingMinutesNeeded: briskWalkingMinutes,
+      runningMinutesNeeded: Math.ceil(totalCalories / Math.max(1, runKcalPerMin)),
+      briskWalkingMinutesNeeded: Math.ceil(totalCalories / Math.max(1, walkKcalPerMin)),
       components: calculatedComponents,
+      isLocalFallback: true,
     };
   },
 };

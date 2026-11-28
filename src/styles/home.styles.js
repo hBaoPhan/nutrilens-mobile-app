@@ -320,4 +320,93 @@ export const homeStyles = StyleSheet.create({
     lineHeight: 18,
     marginTop: 6,
   },
+
+  // Water Intake Tracker Card (Ocean Sky Blue #0EA5E9)
+  waterCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.base,
+    marginBottom: SPACING.base,
+    borderWidth: 1,
+    borderColor: COLORS.waterBg,
+    ...SHADOWS.card,
+  },
+  waterHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.sm,
+  },
+  waterTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  waterIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.waterBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  waterIconEmoji: {
+    fontSize: 19,
+  },
+  waterTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  waterSubtitle: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 1,
+  },
+  waterAmount: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.waterDark,
+  },
+  waterTrack: {
+    width: '100%',
+    height: 8,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.waterBg,
+    overflow: 'hidden',
+    marginBottom: SPACING.md,
+  },
+  waterFill: {
+    height: '100%',
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.water,
+  },
+  waterActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  waterAddBtn: {
+    flex: 1,
+    backgroundColor: COLORS.waterBg,
+    paddingVertical: 8,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+  },
+  waterAddBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.waterDark,
+  },
+  waterResetBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.cardMuted,
+    alignItems: 'center',
+  },
+  waterResetBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
 });

@@ -3,35 +3,45 @@ import {
   View,
   Text,
   ScrollView,
-  SafeAreaView,
   RefreshControl,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import { CalorieGaugeCard } from '../components/dashboard/CalorieGaugeCard';
 import { MacroMetricsRow } from '../components/dashboard/MacroMetricsRow';
 import { MealQuickCards } from '../components/dashboard/MealQuickCards';
+import { WaterIntakeCard } from '../components/dashboard/WaterIntakeCard';
 import { DailyTipCard } from '../components/dashboard/DailyTipCard';
 import { RecommendationCard } from '../components/dashboard/RecommendationCard';
 import { commonStyles } from '../styles/common.styles';
 import { homeStyles } from '../styles/home.styles';
 
-export function HomeScreen({ navigation, onNavigateTab }) {
+export function HomeScreen({ onNavigateTab }) {
   const { user, isAuthenticated } = useAuth();
   const {
     dailySummary,
+    waterMl,
+    waterGoalMl,
+    addWaterIntake,
+    resetWaterIntake,
     currentTip,
     shuffleNextTip,
     recommendation,
     refreshMealLogs,
     refreshRecommendation,
+    refreshWaterIntake,
     setSelectedMealFilter,
     isLoading,
   } = useNutrition();
 
   const handleRefresh = async () => {
-    await Promise.all([refreshMealLogs(), refreshRecommendation()]);
+    await Promise.all([
+      refreshMealLogs(),
+      refreshRecommendation(),
+      refreshWaterIntake(),
+    ]);
   };
 
   const handleSelectQuickMeal = (mealType) => {
@@ -71,7 +81,7 @@ export function HomeScreen({ navigation, onNavigateTab }) {
           </TouchableOpacity>
         </View>
 
-        {/* 2. Calorie Gauge Card (Hero Section) */}
+        {/* 2. Calorie Gauge Card */}
         <CalorieGaugeCard
           consumedKcal={dailySummary.consumedKcal}
           dailyGoal={dailySummary.dailyGoal}
@@ -80,7 +90,7 @@ export function HomeScreen({ navigation, onNavigateTab }) {
           onPress={() => onNavigateTab && onNavigateTab('Diary')}
         />
 
-        {/* Macro Breakdown Row */}
+        {/* Clinical Macro Breakdown Row */}
         <View style={homeStyles.gaugeCard}>
           <Text style={[homeStyles.sectionTitle, { alignSelf: 'flex-start' }]}>
             Chỉ Số Dinh Dưỡng Đa Lượng (Macros)
@@ -95,7 +105,7 @@ export function HomeScreen({ navigation, onNavigateTab }) {
           />
         </View>
 
-        {/* 3. Today's Meals Section Header */}
+        {/* 3. Today's Meals Quick Overview */}
         <View style={homeStyles.sectionHeader}>
           <Text style={homeStyles.sectionTitle}>Bữa Ăn Hôm Nay</Text>
           <TouchableOpacity
@@ -106,7 +116,6 @@ export function HomeScreen({ navigation, onNavigateTab }) {
           </TouchableOpacity>
         </View>
 
-        {/* 3 Quick Meal Cards */}
         <MealQuickCards
           breakfastKcal={dailySummary.breakfastKcal}
           lunchKcal={dailySummary.lunchKcal}
@@ -114,20 +123,32 @@ export function HomeScreen({ navigation, onNavigateTab }) {
           onSelectMeal={handleSelectQuickMeal}
         />
 
-        {/* 4. Daily Health Tip Card */}
+        {/* 4. Water Intake Tracker Widget */}
+        <WaterIntakeCard
+          waterMl={waterMl}
+          waterGoalMl={waterGoalMl}
+          onAddWater={addWaterIntake}
+          onResetWater={resetWaterIntake}
+        />
+
+        {/* 5. Daily Health Tip Card */}
         <View style={homeStyles.sectionHeader}>
           <Text style={homeStyles.sectionTitle}>Mẹo Dinh Dưỡng Hôm Nay</Text>
         </View>
         <DailyTipCard tip={currentTip} onShuffle={shuffleNextTip} />
 
-        {/* 5. AI RAG Recommendation Card */}
-        <View style={homeStyles.sectionHeader}>
-          <Text style={homeStyles.sectionTitle}>Gợi Ý Bữa Ăn Tiếp Theo</Text>
-        </View>
-        <RecommendationCard
-          recommendation={recommendation}
-          onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
-        />
+        {/* 6. AI RAG Recommendation Card */}
+        {recommendation ? (
+          <>
+            <View style={homeStyles.sectionHeader}>
+              <Text style={homeStyles.sectionTitle}>Gợi Ý Bữa Ăn Tiếp Theo</Text>
+            </View>
+            <RecommendationCard
+              recommendation={recommendation}
+              onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
+            />
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
