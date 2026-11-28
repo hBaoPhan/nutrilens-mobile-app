@@ -1,33 +1,41 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Modal } from 'react-native';
+import { View, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfigProvider } from './src/context/ConfigContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { NutritionProvider } from './src/context/NutritionContext';
+import { ChatbotProvider, useChatbot } from './src/context/ChatbotContext';
 
+import { ErrorBoundary } from './src/components/common/ErrorBoundary';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { DiaryScreen } from './src/screens/DiaryScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { ScannerScreen } from './src/screens/ScannerScreen';
 import { BottomNavBar } from './src/components/navigation/BottomNavBar';
-import { COLORS } from './src/styles/theme';
+import { MoreSettingsModal } from './src/components/navigation/MoreSettingsModal';
+import { BiometricsWizardModal } from './src/components/wizard/BiometricsWizardModal';
+import { ChatbotFab } from './src/components/chatbot/ChatbotFab';
+import { ChatbotDrawer } from './src/components/chatbot/ChatbotDrawer';
+import { appStyles } from './src/styles/app.styles';
 
 function MainApp() {
-  const [activeTab, setActiveTab] = useState('Home'); // 'Home' | 'Diary' | 'Profile'
+  const [activeTab, setActiveTab] = useState('Home');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+
+  const { openDrawer } = useChatbot();
 
   return (
-    <View style={styles.container}>
+    <View style={appStyles.container}>
       <StatusBar style="dark" backgroundColor="#F8FAF8" />
 
-      {/* Screen Views */}
-      <View style={styles.screenContainer}>
+      {/* Active Screen */}
+      <View style={appStyles.screenContainer}>
         {activeTab === 'Home' && (
-          <HomeScreen
-            onNavigateTab={(tab) => setActiveTab(tab)}
-          />
+          <HomeScreen onNavigateTab={(tab) => setActiveTab(tab)} />
         )}
         {activeTab === 'Diary' && (
           <DiaryScreen
@@ -36,18 +44,22 @@ function MainApp() {
           />
         )}
         {activeTab === 'Profile' && (
-          <ProfileScreen />
+          <ProfileScreen onOpenWizard={() => setIsWizardOpen(true)} />
         )}
       </View>
 
-      {/* Bottom Navigation Bar */}
+      {/* Clinical RAG Chatbot Floating Button (hidden when full-screen scanner is open) */}
+      <ChatbotFab onPress={openDrawer} visible={!isScannerOpen} />
+
+      {/* 5-Slot Bottom Navigation Bar */}
       <BottomNavBar
         activeTab={activeTab}
         onTabSelect={(tab) => setActiveTab(tab)}
         onOpenScanner={() => setIsScannerOpen(true)}
+        onOpenMore={() => setIsMoreOpen(true)}
       />
 
-      {/* AR / Camera Scanner Full-Screen Modal */}
+      {/* Full-Screen AR / Camera Scanner Modal */}
       <Modal
         visible={isScannerOpen}
         animationType="slide"
@@ -62,30 +74,43 @@ function MainApp() {
           }}
         />
       </Modal>
+
+      {/* 5-Step Biometrics & Health Onboarding Wizard */}
+      <BiometricsWizardModal
+        visible={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onCompleted={() => setActiveTab('Home')}
+      />
+
+      {/* More / System Info Modal */}
+      <MoreSettingsModal
+        visible={isMoreOpen}
+        onClose={() => setIsMoreOpen(false)}
+        onOpenWizard={() => setIsWizardOpen(true)}
+        onOpenChatbot={openDrawer}
+        onNavigateProfile={() => setActiveTab('Profile')}
+      />
+
+      {/* Clinical RAG Chatbot Drawer */}
+      <ChatbotDrawer />
     </View>
   );
 }
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ConfigProvider>
-        <AuthProvider>
-          <NutritionProvider>
-            <MainApp />
-          </NutritionProvider>
-        </AuthProvider>
-      </ConfigProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <ConfigProvider>
+          <AuthProvider>
+            <NutritionProvider>
+              <ChatbotProvider>
+                <MainApp />
+              </ChatbotProvider>
+            </NutritionProvider>
+          </AuthProvider>
+        </ConfigProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  screenContainer: {
-    flex: 1,
-  },
-});
