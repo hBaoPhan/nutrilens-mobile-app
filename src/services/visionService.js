@@ -1,57 +1,85 @@
-import { ApiConfig } from '../config/api';
-import { FOODS_DATABASE } from '../constants/foodsData';
+import { API_ENDPOINTS } from '../config/api';
+import { httpClient } from './httpClient';
+import { FOODS_DATABASE, normalizeFoodCode, findFoodByCode } from '../constants/foodsData';
+
+export function normalizeSegmentationResponse(raw) {
+  if (!raw || !Array.isArray(raw.items) || raw.items.length === 0) {
+    return null;
+  }
+
+  const items = raw.items
+    .filter((item) => item && item.foodCode)
+    .map((item) => {
+      const normalizedCode = normalizeFoodCode(item.foodCode);
+      const matched = findFoodByCode(normalizedCode);
+      return {
+        foodCode: normalizedCode,
+        rawFoodCode: item.foodCode,
+        confidence:
+          typeof item.confidence === 'number'
+            ? Math.round(item.confidence * 100) / 100
+            : 0.9,
+        name: matched ? matched.name : normalizedCode,
+        estimatedVolumeCm3:
+          typeof item.estimatedVolumeCm3 === 'number' && item.estimatedVolumeCm3 > 0
+            ? item.estimatedVolumeCm3
+            : matched?.volumeCm3 || 150,
+        boundingBox: Array.isArray(item.boundingBox) ? item.boundingBox : [],
+      };
+    });
+
+  if (items.length === 0) return null;
+
+  const avgConfidence =
+    Math.round(
+      (items.reduce((acc, i) => acc + (i.confidence || 0.9), 0) / items.length) * 100
+    ) / 100;
+
+  return {
+    status: raw.status || 'SUCCESS',
+    totalComponentsDetected: items.length,
+    avgConfidence,
+    items,
+    isSimulatedFallback: Boolean(raw.isSimulatedFallback),
+  };
+}
 
 export const visionService = {
   async segmentImage(imageUri) {
-    const aiUrl = `${ApiConfig.getAiServiceUrl()}/api/v1/vision/segment`;
-    console.log('[NutriLens] Sending image to AI Vision service:', aiUrl);
-
     try {
       const formData = new FormData();
-      const filename = imageUri.split('/').pop() || 'scan.jpg';
+      const filename = String(imageUri || 'capture.jpg').split('/').pop() || 'capture.jpg';
       const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : 'image/jpeg';
+      const type = match ? `image/${match[1].toLowerCase()}` : 'image/jpeg';
 
       formData.append('image', {
         uri: imageUri,
         name: filename,
-        type,
+        type: type === 'image/jpg' ? 'image/jpeg' : type,
       });
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s timeout
-
-      const response = await fetch(aiUrl, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-        },
-        body: formData,
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log('[NutriLens] AI Vision result:', data);
-        if (data && Array.isArray(data.items) && data.items.length > 0) {
-          return data;
+      const data = await httpClient.uploadFormData(
+        API_ENDPOINTS.VISION_SEGMENT,
+        formData,
+        {
+          auth: true,
+          useAiBase: true,
+          timeoutMs: 25000,
         }
-      } else {
-        console.warn(`[NutriLens] AI Vision service responded with status ${response.status}`);
+      );
+
+      const normalized = normalizeSegmentationResponse(data);
+      if (normalized) {
+        return normalized;
       }
     } catch (e) {
-      console.warn('[NutriLens] AI Vision service unreachable or timed out:', e.message);
+      console.warn('[NutriLens] AI Vision service unreachable, using offline fallback:', e?.message);
     }
 
-    // Resilient simulated detection fallback (e.g. for offline testing / development)
-    console.log('[NutriLens] Falling back to intelligent local food estimation...');
     return this.generateSimulatedDetection();
   },
 
   generateSimulatedDetection() {
-    // Randomly pick 1-2 realistic Vietnamese dishes/ingredients from the 24 classes
     const candidates = [
       ['PHO_BO'],
       ['COM_TAM', 'BOILED_EGG'],
@@ -62,21 +90,20 @@ export const visionService = {
     ];
 
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-    const items = chosen.map((code) => {
+    const rawItems = chosen.map((code) => {
       const food = FOODS_DATABASE.find((f) => f.foodCode === code);
       return {
         foodCode: code,
         confidence: Math.round((0.85 + Math.random() * 0.12) * 100) / 100,
-        name: food ? food.name : code,
+        estimatedVolumeCm3: food?.volumeCm3 || 150,
         boundingBox: [50, 50, 300, 300],
       };
     });
 
-    return {
+    return normalizeSegmentationResponse({
       status: 'SUCCESS',
-      totalComponentsDetected: items.length,
-      items,
+      items: rawItems,
       isSimulatedFallback: true,
-    };
+    });
   },
 };

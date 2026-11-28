@@ -321,4 +321,33 @@ export const scannerStyles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textWhite,
   },
+
+  // Clinical Allergy & Condition Warning Banner
+  warningBox: {
+    backgroundColor: COLORS.warningBg,
+    borderWidth: 1,
+    borderColor: COLORS.accent,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
+  warningBoxCritical: {
+    backgroundColor: COLORS.dangerLight,
+    borderColor: COLORS.danger,
+  },
+  warningTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#92400E',
+    marginBottom: 4,
+  },
+  warningTitleCritical: {
+    color: '#B91C1C',
+  },
+  warningLine: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    lineHeight: 16,
+    marginTop: 2,
+  },
 });

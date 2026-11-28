@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { evaluateClinicalFoodWarnings } from '../../utils/clinicalHealth';
 import { scannerStyles } from '../../styles/scanner.styles';
-import { COLORS } from '../../styles/theme';
 
 const PORTION_OPTIONS = [0.5, 0.75, 1.0, 1.5, 2.0];
 const MEAL_TYPES = [
@@ -12,6 +12,9 @@ const MEAL_TYPES = [
 
 export function ScanResultSheet({
   analysisResult,
+  avgConfidence = 0.92,
+  healthConditions = '',
+  allergies = '',
   onSaveMeal,
   onCancel,
   isSaving = false,
@@ -24,9 +27,15 @@ export function ScanResultSheet({
     return 'DINNER';
   });
 
+  const components = analysisResult?.components || [];
+
+  const clinicalAlerts = useMemo(() => {
+    const codes = components.map((c) => c.foodCode).filter(Boolean);
+    return evaluateClinicalFoodWarnings(codes, healthConditions, allergies);
+  }, [components, healthConditions, allergies]);
+
   if (!analysisResult) return null;
 
-  const components = analysisResult.components || [];
   const baseKcal = analysisResult.totalCaloriesKcal || 0;
   const baseWeight = analysisResult.totalEstimatedWeightGrams || 0;
   const baseVolume = analysisResult.totalEffectiveVolumeCm3 || 0;
@@ -41,6 +50,8 @@ export function ScanResultSheet({
   const adjCarbs = Math.round(baseCarbs * portion);
   const adjFat = Math.round(baseFat * portion);
   const runningMins = Math.ceil(adjKcal / 10);
+
+  const confidencePercent = Math.round((avgConfidence || 0.92) * 100);
 
   const handleSave = () => {
     const mealPayload = {
@@ -64,7 +75,7 @@ export function ScanResultSheet({
         proteinG: Math.round((comp.proteinGrams || 5) * portion),
         carbG: Math.round((comp.carbGrams || 15) * portion),
         fatG: Math.round((comp.fatGrams || 5) * portion),
-        confidenceScore: 0.92,
+        confidenceScore: avgConfidence || 0.92,
       })),
     };
 
@@ -72,27 +83,55 @@ export function ScanResultSheet({
   };
 
   return (
-    <View style={scannerStyles.sheetContainer}>
+    <View style={scannerStyles.sheetContainer} testID="scan-result-sheet">
       <View style={scannerStyles.sheetDragHandle} />
 
-      {/* Sheet Header */}
       <View style={scannerStyles.sheetHeader}>
         <Text style={scannerStyles.sheetTitle}>
           Kết Quả Phân Tích ({components.length} món)
         </Text>
         <View style={scannerStyles.confidenceBadge}>
           <Text style={scannerStyles.confidenceText}>
-            Độ chuẩn xác 92%
+            Độ chuẩn xác {confidencePercent}%
           </Text>
         </View>
       </View>
 
-      <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ maxHeight: 330 }} showsVerticalScrollIndicator={false}>
+        {/* Clinical Allergy / Condition Warning Banner */}
+        {clinicalAlerts.warnings.length > 0 && (
+          <View
+            testID="scan-clinical-warning-banner"
+            style={[
+              scannerStyles.warningBox,
+              clinicalAlerts.hasCriticalAllergy && scannerStyles.warningBoxCritical,
+            ]}
+          >
+            <Text
+              style={[
+                scannerStyles.warningTitle,
+                clinicalAlerts.hasCriticalAllergy && scannerStyles.warningTitleCritical,
+              ]}
+            >
+              {clinicalAlerts.hasCriticalAllergy
+                ? '🚨 CẢNH BÁO DỊ ỨNG KHẨN CẤP'
+                : '⚠️ LƯU Ý LÂM SÀNG THEO HỒ SƠ SỨC KHỎE'}
+            </Text>
+            {clinicalAlerts.warnings.map((w, idx) => (
+              <Text key={idx} style={scannerStyles.warningLine}>
+                • {w}
+              </Text>
+            ))}
+          </View>
+        )}
+
         {/* Total Summary Banner */}
         <View style={scannerStyles.totalSummaryBanner}>
           <View style={scannerStyles.totalSummaryCol}>
             <Text style={scannerStyles.totalSummaryLabel}>Năng Lượng</Text>
-            <Text style={scannerStyles.totalSummaryVal}>{adjKcal} kcal</Text>
+            <Text testID="scan-total-kcal" style={scannerStyles.totalSummaryVal}>
+              {adjKcal} kcal
+            </Text>
           </View>
           <View style={scannerStyles.totalSummaryCol}>
             <Text style={scannerStyles.totalSummaryLabel}>Khối Lượng</Text>
@@ -138,6 +177,7 @@ export function ScanResultSheet({
             return (
               <TouchableOpacity
                 key={ratio}
+                testID={`scan-portion-${Math.round(ratio * 100)}`}
                 style={[
                   scannerStyles.mealSelectBtn,
                   isActive && scannerStyles.mealSelectBtnActive,
@@ -168,6 +208,7 @@ export function ScanResultSheet({
             return (
               <TouchableOpacity
                 key={meal.id}
+                testID={`scan-meal-type-${meal.id}`}
                 style={[
                   scannerStyles.mealSelectBtn,
                   isActive && scannerStyles.mealSelectBtnActive,
@@ -192,6 +233,7 @@ export function ScanResultSheet({
       {/* Action Buttons */}
       <View style={scannerStyles.sheetActionsRow}>
         <TouchableOpacity
+          testID="scan-btn-cancel"
           style={scannerStyles.sheetCancelBtn}
           onPress={onCancel}
           activeOpacity={0.7}
@@ -201,6 +243,7 @@ export function ScanResultSheet({
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID="scan-btn-save"
           style={scannerStyles.sheetSaveBtn}
           onPress={handleSave}
           activeOpacity={0.8}
@@ -209,9 +252,7 @@ export function ScanResultSheet({
           {isSaving ? (
             <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
-            <Text style={scannerStyles.sheetSaveBtnText}>
-              ✓ Lưu Vào Nhật Ký
-            </Text>
+            <Text style={scannerStyles.sheetSaveBtnText}>✓ Lưu Vào Nhật Ký</Text>
           )}
         </TouchableOpacity>
       </View>
