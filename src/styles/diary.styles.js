@@ -310,4 +310,216 @@ export const diaryStyles = StyleSheet.create({
   portionBtnTextActive: {
     color: COLORS.textWhite,
   },
+
+  // Diary Top Bar with Calendar Trigger
+  diaryTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+    paddingBottom: 2,
+  },
+  diaryTopTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  calendarTriggerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+  },
+  calendarTriggerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+  },
+  mealHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+
+  // Full-Month Calendar Date Picker Modal
+  calendarBackdrop: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+  },
+  calendarCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.xxl,
+    padding: SPACING.lg,
+    ...SHADOWS.modal,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+  calendarTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  calendarNavBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.cardMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarNavBtnText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  calendarWeekRow: {
+    flexDirection: 'row',
+    marginBottom: 6,
+  },
+  calendarWeekText: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+  },
+  calendarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  calendarCell: {
+    width: '14.285%',
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.md,
+  },
+  calendarCellToday: {
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+  },
+  calendarCellSelected: {
+    backgroundColor: COLORS.primary,
+  },
+  calendarCellText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  calendarCellTextSelected: {
+    color: COLORS.textWhite,
+  },
+  calendarGoalDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 2,
+  },
+  calendarLegendRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.md,
+  },
+  calendarLegendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  calendarLegendText: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    fontWeight: '600',
+  },
+  calendarFooterRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  calendarSecondaryBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.cardMuted,
+    alignItems: 'center',
+  },
+  calendarSecondaryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  calendarPrimaryBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  calendarPrimaryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textWhite,
+  },
+
+  // Edit Meal Log Modal
+  editMealTypeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  editActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: SPACING.sm,
+  },
+  editDeleteBtn: {
+    flex: 1,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.dangerLight,
+    alignItems: 'center',
+  },
+  editDeleteBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#DC2626',
+  },
+  editSaveBtn: {
+    flex: 2,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  editSaveBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textWhite,
+  },
+  editCancelBtn: {
+    marginTop: SPACING.sm,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  editCancelBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
 });

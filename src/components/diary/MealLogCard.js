@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { diaryStyles } from '../../styles/diary.styles';
 import { COLORS } from '../../styles/theme';
 
-export function MealLogCard({ log, onDelete, onSelectFoodItem }) {
+export function MealLogCard({ log, onEdit, onDelete, onSelectFoodItem }) {
   const mealType = (log.mealType || 'Bữa Ăn').toUpperCase();
 
   let badgeColor = COLORS.primaryLight;
@@ -25,7 +25,6 @@ export function MealLogCard({ log, onDelete, onSelectFoodItem }) {
     badgeLabel = 'Bữa Tối';
   }
 
-  // Format logged at time
   const timeStr = log.loggedAt
     ? new Date(log.loggedAt).toLocaleTimeString('vi-VN', {
         hour: '2-digit',
@@ -52,7 +51,7 @@ export function MealLogCard({ log, onDelete, onSelectFoodItem }) {
   };
 
   return (
-    <View style={diaryStyles.mealCard}>
+    <View style={diaryStyles.mealCard} testID={`meal-log-card-${log.id}`}>
       {/* Header */}
       <View style={diaryStyles.mealHeader}>
         <View style={diaryStyles.mealHeaderLeft}>
@@ -64,13 +63,27 @@ export function MealLogCard({ log, onDelete, onSelectFoodItem }) {
           {timeStr ? <Text style={diaryStyles.mealTimeText}>{timeStr}</Text> : null}
         </View>
 
-        <TouchableOpacity
-          style={diaryStyles.mealDeleteBtn}
-          onPress={confirmDelete}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
-        </TouchableOpacity>
+        <View style={diaryStyles.mealHeaderActions}>
+          {onEdit ? (
+            <TouchableOpacity
+              testID={`btn-edit-log-${log.id}`}
+              style={diaryStyles.mealDeleteBtn}
+              onPress={() => onEdit(log)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+            </TouchableOpacity>
+          ) : null}
+
+          <TouchableOpacity
+            testID={`btn-delete-log-${log.id}`}
+            style={diaryStyles.mealDeleteBtn}
+            onPress={confirmDelete}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Dish Items */}
@@ -78,6 +91,7 @@ export function MealLogCard({ log, onDelete, onSelectFoodItem }) {
         log.items.map((item, index) => (
           <TouchableOpacity
             key={item.id || index}
+            testID={`meal-item-${log.id}-${index}`}
             style={diaryStyles.dishRow}
             onPress={() => onSelectFoodItem && onSelectFoodItem(item)}
             activeOpacity={0.7}

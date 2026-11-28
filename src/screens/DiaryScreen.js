@@ -3,18 +3,22 @@ import {
   View,
   Text,
   ScrollView,
-  SafeAreaView,
   RefreshControl,
   TouchableOpacity,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import { DateStrip } from '../components/diary/DateStrip';
+import { CalendarDatePickerModal } from '../components/diary/CalendarDatePickerModal';
 import { MealFilterTabs } from '../components/diary/MealFilterTabs';
 import { MealLogCard } from '../components/diary/MealLogCard';
+import { MealLogEditModal } from '../components/diary/MealLogEditModal';
 import { FoodDetailModal } from '../components/diary/FoodDetailModal';
 import { commonStyles } from '../styles/common.styles';
 import { diaryStyles } from '../styles/diary.styles';
+import { COLORS } from '../styles/theme';
 
 export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
   const { isAuthenticated } = useAuth();
@@ -24,26 +28,45 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
     selectedMealFilter,
     setSelectedMealFilter,
     mealLogs,
+    dailyKcalMap,
+    dailySummary,
+    editMealLog,
     removeMealLog,
     refreshMealLogs,
     isLoading,
   } = useNutrition();
 
   const [selectedFoodItem, setSelectedFoodItem] = useState(null);
-  const [modalVisible, setModalVisible] = useState(false);
+  const [detailVisible, setDetailVisible] = useState(false);
+  const [calendarVisible, setCalendarVisible] = useState(false);
+  const [editingLog, setEditingLog] = useState(null);
 
   const handleOpenDetail = (foodItem) => {
     setSelectedFoodItem(foodItem);
-    setModalVisible(true);
+    setDetailVisible(true);
   };
 
   const handleCloseDetail = () => {
-    setModalVisible(false);
+    setDetailVisible(false);
     setSelectedFoodItem(null);
   };
 
   return (
     <SafeAreaView style={commonStyles.safeArea}>
+      {/* Top Bar with Calendar Date Picker Trigger */}
+      <View style={diaryStyles.diaryTopBar}>
+        <Text style={diaryStyles.diaryTopTitle}>Nhật Ký Dinh Dưỡng</Text>
+        <TouchableOpacity
+          testID="btn-open-calendar"
+          style={diaryStyles.calendarTriggerBtn}
+          onPress={() => setCalendarVisible(true)}
+          activeOpacity={0.75}
+        >
+          <Ionicons name="calendar" size={14} color={COLORS.primaryDark} />
+          <Text style={diaryStyles.calendarTriggerText}>{selectedDate}</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* 1. Date Strip Carousel */}
       <DateStrip
         selectedDate={selectedDate}
@@ -65,7 +88,7 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
         }
       >
         {!isAuthenticated ? (
-          <View style={diaryStyles.emptyCard}>
+          <View testID="diary-guest-empty" style={diaryStyles.emptyCard}>
             <Text style={diaryStyles.emptyEmoji}>🔑</Text>
             <Text style={diaryStyles.emptyTitle}>Chưa Đăng Nhập Tài Khoản</Text>
             <Text style={diaryStyles.emptySubtitle}>
@@ -84,12 +107,13 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
             <MealLogCard
               key={log.id}
               log={log}
+              onEdit={(targetLog) => setEditingLog(targetLog)}
               onDelete={removeMealLog}
               onSelectFoodItem={handleOpenDetail}
             />
           ))
         ) : (
-          <View style={diaryStyles.emptyCard}>
+          <View testID="diary-no-meals" style={diaryStyles.emptyCard}>
             <Text style={diaryStyles.emptyEmoji}>🍽️</Text>
             <Text style={diaryStyles.emptyTitle}>Chưa có bản ghi nào</Text>
             <Text style={diaryStyles.emptySubtitle}>
@@ -106,9 +130,28 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
         )}
       </ScrollView>
 
+      {/* Full-Month Calendar Picker Modal */}
+      <CalendarDatePickerModal
+        visible={calendarVisible}
+        selectedDate={selectedDate}
+        dailyKcalMap={dailyKcalMap}
+        dailyGoal={dailySummary.dailyGoal}
+        onSelectDate={(iso) => setSelectedDate(iso)}
+        onClose={() => setCalendarVisible(false)}
+      />
+
+      {/* Meal Log Edit & Delete Modal */}
+      <MealLogEditModal
+        visible={!!editingLog}
+        mealLog={editingLog}
+        onSave={editMealLog}
+        onDelete={removeMealLog}
+        onClose={() => setEditingLog(null)}
+      />
+
       {/* Food Detail Modal with Portion Slider */}
       <FoodDetailModal
-        visible={modalVisible}
+        visible={detailVisible}
         foodItem={selectedFoodItem}
         onClose={handleCloseDetail}
       />
