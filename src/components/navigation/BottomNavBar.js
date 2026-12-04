@@ -8,15 +8,14 @@ export function BottomNavBar({
   activeTab,
   onTabSelect,
   onOpenScanner,
-  onOpenMore,
 }) {
-  const renderTab = (id, label, iconActive, iconOutline, onPress) => {
+  const renderTab = (id, label, iconActive, iconOutline) => {
     const isActive = activeTab === id;
     return (
       <TouchableOpacity
         testID={`nav-tab-${id.toLowerCase()}`}
         style={navigationStyles.navItem}
-        onPress={onPress}
+        onPress={() => onTabSelect(id)}
         activeOpacity={0.7}
       >
         <Ionicons
@@ -40,19 +39,17 @@ export function BottomNavBar({
   return (
     <View style={navigationStyles.container}>
       <View style={navigationStyles.bar}>
-        {renderTab('Home', 'Trang Chủ', 'home', 'home-outline', () => onTabSelect('Home'))}
-        {renderTab('Diary', 'Nhật Ký', 'calendar', 'calendar-outline', () => onTabSelect('Diary'))}
+        {renderTab('Home', 'Trang Chủ', 'home', 'home-outline')}
+        {renderTab('Diary', 'Nhật Ký', 'calendar', 'calendar-outline')}
 
         {/* Center elevated FAB slot */}
         <View style={navigationStyles.fabSlot} />
 
-        {renderTab('Profile', 'Hồ Sơ', 'person', 'person-outline', () => onTabSelect('Profile'))}
-        {renderTab('More', 'Thêm', 'grid', 'grid-outline', () =>
-          onOpenMore ? onOpenMore() : onTabSelect('Profile')
-        )}
+        {renderTab('Insights', 'Thống Kê', 'bar-chart', 'bar-chart-outline')}
+        {renderTab('Profile', 'Cá Nhân', 'person', 'person-outline')}
       </View>
 
-      {/* Elevated Center AR Scanner FAB */}
+      {/* Elevated Center Scanner FAB */}
       <View style={navigationStyles.fabContainer}>
         <TouchableOpacity
           testID="nav-fab-scanner"
@@ -62,7 +59,7 @@ export function BottomNavBar({
         >
           <Ionicons name="camera" size={26} color={COLORS.textWhite} />
         </TouchableOpacity>
-        <Text style={navigationStyles.fabLabel}>Quét AR</Text>
+        <Text style={navigationStyles.fabLabel}>Quét Món</Text>
       </View>
     </View>
   );

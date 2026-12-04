@@ -48,17 +48,15 @@ describe('Module 3: HomeScreen Dashboard, Water Tracker & 5-Tab BottomNavBar', (
     expect(screen.getByTestId('water-amount-text').props.children.join('')).toContain('0 /');
   });
 
-  test('5-slot BottomNavBar triggers Home, Diary, Scanner FAB, Profile, and More callbacks', async () => {
+  test('5-slot BottomNavBar triggers Home, Diary, Scanner FAB, Insights, and Profile callbacks', async () => {
     const onTabSelect = jest.fn();
     const onOpenScanner = jest.fn();
-    const onOpenMore = jest.fn();
 
     await render(
       <BottomNavBar
         activeTab="Home"
         onTabSelect={onTabSelect}
         onOpenScanner={onOpenScanner}
-        onOpenMore={onOpenMore}
       />
     );
 
@@ -68,7 +66,10 @@ describe('Module 3: HomeScreen Dashboard, Water Tracker & 5-Tab BottomNavBar', (
     await fireEvent.press(screen.getByTestId('nav-fab-scanner'));
     expect(onOpenScanner).toHaveBeenCalledTimes(1);
 
-    await fireEvent.press(screen.getByTestId('nav-tab-more'));
-    expect(onOpenMore).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId('nav-tab-insights'));
+    expect(onTabSelect).toHaveBeenCalledWith('Insights');
+
+    await fireEvent.press(screen.getByTestId('nav-tab-profile'));
+    expect(onTabSelect).toHaveBeenCalledWith('Profile');
   });
 });

@@ -27,7 +27,7 @@ describe('Module 7: Full App E2E Navigation & ErrorBoundary Recovery', () => {
     global.fetch = originalFetch;
   });
 
-  test('navigates across Home, Diary, Profile, More Modal, Wizard, and Chatbot Drawer', async () => {
+  test('navigates across Home, Diary, Insights, Profile, and Chatbot Drawer', async () => {
     await render(<App />);
 
     // Home Dashboard + Water Intake visible
@@ -37,17 +37,13 @@ describe('Module 7: Full App E2E Navigation & ErrorBoundary Recovery', () => {
     await fireEvent.press(screen.getByTestId('nav-tab-diary'));
     expect(await screen.findByTestId('btn-open-calendar')).toBeTruthy();
 
+    // Switch to Weekly Insights tab
+    await fireEvent.press(screen.getByTestId('nav-tab-insights'));
+    expect(await screen.findByTestId('insights-guest-empty')).toBeTruthy();
+
     // Switch to Profile tab
     await fireEvent.press(screen.getByTestId('nav-tab-profile'));
-    expect(await screen.findByTestId('btn-ping-server')).toBeTruthy();
-
-    // Open More Modal -> Launch 5-Step Biometrics Wizard
-    await fireEvent.press(screen.getByTestId('nav-tab-more'));
-    expect(await screen.findByTestId('more-settings-modal')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('more-btn-wizard'));
-    expect(await screen.findByTestId('wizard-modal-card')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('wizard-btn-close'));
+    expect(await screen.findByTestId('btn-submit-login')).toBeTruthy();
 
     // Open Clinical RAG Chatbot from floating FAB
     await fireEvent.press(screen.getByTestId('chatbot-floating-fab'));
