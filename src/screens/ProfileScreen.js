@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,8 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { useConfig } from '../context/ConfigContext';
-import { authService } from '../services/authService';
+import { useNutrition } from '../context/NutritionContext';
 import {
   HEALTH_CONDITIONS,
   FOOD_ALLERGIES,
@@ -20,6 +19,16 @@ import {
   toggleCodeInCsv,
   formatHealthSummaryVn,
 } from '../utils/clinicalHealth';
+import {
+  calculateBMR,
+  calculateTDEE,
+  calculateDailyMacroTargets,
+  calculateDailyWaterGoalMl,
+} from '../utils/biometricsCalculator';
+import { computeActivityStreak } from '../utils/streakCalculator';
+import { StreakFlameBadge } from '../components/common/StreakFlameBadge';
+import { AccountEditModal } from '../components/profile/AccountEditModal';
+import { ChangePasswordModal } from '../components/profile/ChangePasswordModal';
 import { profileStyles } from '../styles/profile.styles';
 import { commonStyles } from '../styles/common.styles';
 import { COLORS } from '../styles/theme';
@@ -38,22 +47,27 @@ const GOAL_OPTIONS = [
 ];
 
 export function ProfileScreen({ onOpenWizard }) {
-  const { user, isAuthenticated, login, register, updateProfile, logout } = useAuth();
-  const { serverIp, serverPort, aiCustomUrl, updateConfig, getBaseUrl, getAiServiceUrl } =
-    useConfig();
+  const {
+    user,
+    isAuthenticated,
+    login,
+    register,
+    updateProfile,
+    updateAccountInfo,
+    changePassword,
+    logout,
+  } = useAuth();
+  const { allMealLogs } = useNutrition();
 
-  // Auth mode
   const [authTab, setAuthTab] = useState('LOGIN');
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // Register inputs
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regFullName, setRegFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
 
-  // Biometric & clinical health state synced from user
   const [weightKg, setWeightKg] = useState(String(user.weightKg || 65));
   const [heightCm, setHeightCm] = useState(String(user.heightCm || 170));
   const [dailyCalorieGoal, setDailyCalorieGoal] = useState(
@@ -66,12 +80,8 @@ export function ProfileScreen({ onOpenWizard }) {
   const [healthConditions, setHealthConditions] = useState(user.healthConditions || '');
   const [allergies, setAllergies] = useState(user.allergies || '');
 
-  // Network config state
-  const [cfgIp, setCfgIp] = useState(serverIp);
-  const [cfgPort, setCfgPort] = useState(String(serverPort));
-  const [cfgAiUrl, setCfgAiUrl] = useState(aiCustomUrl);
-  const [pingResult, setPingResult] = useState(null);
-  const [isPinging, setIsPinging] = useState(false);
+  const [accountModalVisible, setAccountModalVisible] = useState(false);
+  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
 
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -88,11 +98,31 @@ export function ProfileScreen({ onOpenWizard }) {
     setAllergies(user.allergies || '');
   }, [user]);
 
-  useEffect(() => {
-    setCfgIp(serverIp);
-    setCfgPort(String(serverPort));
-    setCfgAiUrl(aiCustomUrl);
-  }, [serverIp, serverPort, aiCustomUrl]);
+  const streak = useMemo(
+    () =>
+      isAuthenticated
+        ? computeActivityStreak(allMealLogs)
+        : { streakDays: 0, isActiveToday: false },
+    [allMealLogs, isAuthenticated]
+  );
+
+  const nutritionTargets = useMemo(() => {
+    const w = parseFloat(weightKg) || 65;
+    const h = parseFloat(heightCm) || 170;
+    const a = parseInt(age, 10) || 25;
+    const goalKcal = parseInt(dailyCalorieGoal, 10) || 2000;
+    const bmr = calculateBMR(w, h, a, gender);
+    const tdee = calculateTDEE(w, h, a, gender, activityLevel);
+    const macros = calculateDailyMacroTargets({
+      dailyGoalKcal: goalKcal,
+      weightKg: w,
+      activityLevel,
+      fitnessGoal,
+      healthConditionsCsv: healthConditions,
+    });
+    const waterGoalMl = calculateDailyWaterGoalMl(w, activityLevel);
+    return { bmr, tdee, goalKcal, macros, waterGoalMl };
+  }, [weightKg, heightCm, age, gender, activityLevel, fitnessGoal, dailyCalorieGoal, healthConditions]);
 
   const handleLogin = async () => {
     setFormError('');
@@ -162,30 +192,19 @@ export function ProfileScreen({ onOpenWizard }) {
     }
   };
 
-  const handleSaveNetworkConfig = async () => {
-    await updateConfig({
-      ip: cfgIp,
-      port: parseInt(cfgPort, 10),
-      aiCustomUrl: cfgAiUrl,
-    });
-    setPingResult(null);
+  const handleConfirmLogout = () => {
     Alert.alert(
-      'Đã lưu cấu hình mạng',
-      `API Gateway: ${getBaseUrl()}\nAI Vision/Chat: ${getAiServiceUrl()}`
+      'Xác nhận đăng xuất',
+      'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại?',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Đăng xuất',
+          style: 'destructive',
+          onPress: () => logout(),
+        },
+      ]
     );
-  };
-
-  const handlePingServer = async () => {
-    await updateConfig({
-      ip: cfgIp,
-      port: parseInt(cfgPort, 10),
-      aiCustomUrl: cfgAiUrl,
-    });
-    setIsPinging(true);
-    setPingResult(null);
-    const result = await authService.pingServer();
-    setPingResult(result);
-    setIsPinging(false);
   };
 
   const activeConditions = parseCodeCsv(healthConditions);
@@ -202,11 +221,11 @@ export function ProfileScreen({ onOpenWizard }) {
           <View>
             <View style={profileStyles.profileHeaderCard}>
               <View style={profileStyles.avatarContainer}>
-                <Ionicons name="key" size={32} color={COLORS.primary} />
+                <Ionicons name="person" size={32} color={COLORS.primary} />
               </View>
-              <Text style={profileStyles.profileName}>Tài Khoản & Xác Thực</Text>
+              <Text style={profileStyles.profileName}>Tài Khoản NutriLens</Text>
               <Text style={profileStyles.profileEmail}>
-                Đăng nhập để đồng bộ dinh dưỡng, nước uống và trợ lý AI cá nhân hóa
+                Đăng nhập để lưu nhật ký dinh dưỡng, chuỗi ngày hoạt động và tư vấn cá nhân hóa
               </Text>
             </View>
 
@@ -229,7 +248,7 @@ export function ProfileScreen({ onOpenWizard }) {
                     authTab === 'LOGIN' && profileStyles.authTabTextActive,
                   ]}
                 >
-                  🔑 Đăng Nhập
+                  Đăng Nhập
                 </Text>
               </TouchableOpacity>
 
@@ -251,7 +270,7 @@ export function ProfileScreen({ onOpenWizard }) {
                     authTab === 'REGISTER' && profileStyles.authTabTextActive,
                   ]}
                 >
-                  📝 Đăng Ký
+                  Đăng Ký
                 </Text>
               </TouchableOpacity>
             </View>
@@ -271,7 +290,7 @@ export function ProfileScreen({ onOpenWizard }) {
                   <TextInput
                     testID="input-login-username"
                     style={commonStyles.input}
-                    placeholder="VD: user1"
+                    placeholder="Nhập tên đăng nhập"
                     placeholderTextColor={COLORS.textLight}
                     value={loginUsername}
                     onChangeText={setLoginUsername}
@@ -353,7 +372,7 @@ export function ProfileScreen({ onOpenWizard }) {
                   <TextInput
                     testID="input-reg-email"
                     style={commonStyles.input}
-                    placeholder="VD: a.nguyen@nutrilens.vn"
+                    placeholder="VD: a.nguyen@nutrilen.app"
                     placeholderTextColor={COLORS.textLight}
                     value={regEmail}
                     onChangeText={setRegEmail}
@@ -380,6 +399,7 @@ export function ProfileScreen({ onOpenWizard }) {
           </View>
         ) : (
           <View>
+            {/* Cleaned-Up Profile Header + Activity Streak Flame */}
             <View style={profileStyles.profileHeaderCard}>
               <View style={profileStyles.avatarContainer}>
                 <Text style={profileStyles.avatarEmoji}>
@@ -392,8 +412,14 @@ export function ProfileScreen({ onOpenWizard }) {
               <Text style={profileStyles.profileEmail}>
                 @{user.username} {user.email ? `• ${user.email}` : ''}
               </Text>
-              <View style={profileStyles.roleBadge}>
-                <Text style={profileStyles.roleBadgeText}>{user.role || 'ROLE_USER'}</Text>
+
+              <View style={profileStyles.headerStreakWrap}>
+                <StreakFlameBadge
+                  testID="profile-streak-flame"
+                  streakDays={streak.streakDays}
+                  isActiveToday={streak.isActiveToday}
+                  showLabel
+                />
               </View>
 
               {healthSummary ? (
@@ -401,6 +427,29 @@ export function ProfileScreen({ onOpenWizard }) {
                   <Text style={profileStyles.healthSummaryText}>{healthSummary}</Text>
                 </View>
               ) : null}
+
+              {/* Account Edit & Change Password Quick Actions */}
+              <View style={profileStyles.accountActionsRow}>
+                <TouchableOpacity
+                  testID="btn-open-account-edit"
+                  style={profileStyles.accountActionBtn}
+                  onPress={() => setAccountModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="create-outline" size={16} color={COLORS.primaryDark} />
+                  <Text style={profileStyles.accountActionText}>Sửa Tài Khoản</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  testID="btn-open-change-password"
+                  style={profileStyles.accountActionBtn}
+                  onPress={() => setPasswordModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="lock-closed-outline" size={16} color={COLORS.primaryDark} />
+                  <Text style={profileStyles.accountActionText}>Đổi Mật Khẩu</Text>
+                </TouchableOpacity>
+              </View>
 
               {onOpenWizard ? (
                 <TouchableOpacity
@@ -411,10 +460,59 @@ export function ProfileScreen({ onOpenWizard }) {
                 >
                   <Ionicons name="sparkles" size={16} color={COLORS.primaryDark} />
                   <Text style={profileStyles.wizardLaunchText}>
-                    Thiết Lập Chỉ Số BMR / TDEE (5 Bước)
+                    Thiết Lập Chỉ Số Cơ Thể (5 Bước)
                   </Text>
                 </TouchableOpacity>
               ) : null}
+            </View>
+
+            {/* Nutrition Targets Summary Card (matches Unity f11e101) */}
+            <View testID="profile-nutrition-targets-card" style={profileStyles.formCard}>
+              <Text style={profileStyles.formTitle}>Mục Tiêu Dinh Dưỡng Hàng Ngày</Text>
+              <View style={profileStyles.targetsGrid}>
+                <View style={profileStyles.targetMetricBox}>
+                  <Text style={profileStyles.targetMetricLabel}>Chuyển hóa BMR</Text>
+                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.protein }]}>
+                    {nutritionTargets.bmr.toLocaleString()} kcal
+                  </Text>
+                </View>
+                <View style={profileStyles.targetMetricBox}>
+                  <Text style={profileStyles.targetMetricLabel}>Tiêu hao TDEE</Text>
+                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.wizardPurple }]}>
+                    {nutritionTargets.tdee.toLocaleString()} kcal
+                  </Text>
+                </View>
+                <View style={profileStyles.targetMetricBox}>
+                  <Text style={profileStyles.targetMetricLabel}>Mục tiêu Calo</Text>
+                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.primaryDark }]}>
+                    {nutritionTargets.goalKcal.toLocaleString()} kcal
+                  </Text>
+                </View>
+                <View style={profileStyles.targetMetricBox}>
+                  <Text style={profileStyles.targetMetricLabel}>Mục tiêu Nước</Text>
+                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.waterDark }]}>
+                    {nutritionTargets.waterGoalMl.toLocaleString()} ml
+                  </Text>
+                </View>
+              </View>
+
+              <View style={profileStyles.targetMacroRow}>
+                <View style={[profileStyles.targetMacroPill, { backgroundColor: COLORS.proteinBg }]}>
+                  <Text style={[profileStyles.targetMacroText, { color: COLORS.protein }]}>
+                    Đạm {nutritionTargets.macros.proteinG}g
+                  </Text>
+                </View>
+                <View style={[profileStyles.targetMacroPill, { backgroundColor: COLORS.carbsBg }]}>
+                  <Text style={[profileStyles.targetMacroText, { color: COLORS.carbs }]}>
+                    Tinh bột {nutritionTargets.macros.carbsG}g
+                  </Text>
+                </View>
+                <View style={[profileStyles.targetMacroPill, { backgroundColor: COLORS.fatBg }]}>
+                  <Text style={[profileStyles.targetMacroText, { color: COLORS.fat }]}>
+                    Chất béo {nutritionTargets.macros.fatG}g
+                  </Text>
+                </View>
+              </View>
             </View>
 
             {formError ? (
@@ -475,7 +573,6 @@ export function ProfileScreen({ onOpenWizard }) {
                 </View>
               </View>
 
-              {/* Gender */}
               <View style={commonStyles.inputGroup}>
                 <Text style={commonStyles.inputLabel}>Giới tính</Text>
                 <View style={profileStyles.choiceRow}>
@@ -504,7 +601,6 @@ export function ProfileScreen({ onOpenWizard }) {
                 </View>
               </View>
 
-              {/* Activity Level */}
               <View style={commonStyles.inputGroup}>
                 <Text style={commonStyles.inputLabel}>Mức độ vận động</Text>
                 <View style={profileStyles.choiceRow}>
@@ -530,7 +626,6 @@ export function ProfileScreen({ onOpenWizard }) {
                 </View>
               </View>
 
-              {/* Fitness Goal */}
               <View style={commonStyles.inputGroup}>
                 <Text style={commonStyles.inputLabel}>Mục tiêu dinh dưỡng</Text>
                 <View style={profileStyles.choiceRow}>
@@ -561,7 +656,7 @@ export function ProfileScreen({ onOpenWizard }) {
             <View style={profileStyles.formCard}>
               <Text style={profileStyles.formTitle}>Bệnh Lý Nền & Dị Ứng Thực Phẩm</Text>
               <Text style={profileStyles.formSubtitle}>
-                Dữ liệu được dùng để cảnh báo tự động khi quét món ăn và cá nhân hóa tư vấn AI.
+                Dữ liệu giúp cảnh báo tự động khi quét món ăn và tư vấn thực đơn an toàn hơn.
               </Text>
 
               <View style={commonStyles.inputGroup}>
@@ -646,114 +741,35 @@ export function ProfileScreen({ onOpenWizard }) {
             <TouchableOpacity
               testID="btn-logout"
               style={profileStyles.logoutBtn}
-              onPress={logout}
+              onPress={handleConfirmLogout}
               activeOpacity={0.8}
             >
               <Text style={profileStyles.logoutBtnText}>Đăng Xuất Tài Khoản</Text>
             </TouchableOpacity>
           </View>
         )}
-
-        {/* Unified API Gateway & LAN Network Configuration */}
-        <View style={profileStyles.networkCard}>
-          <View style={profileStyles.networkHeader}>
-            <Ionicons name="server" size={20} color={COLORS.primary} />
-            <Text style={profileStyles.networkTitle}>Cấu Hình API Gateway (LAN / Cloud)</Text>
-          </View>
-          <Text style={profileStyles.networkSubtitle}>
-            Mọi dịch vụ (Auth, Nutrition, Meal, Water, AI Vision & Chatbot) đều định tuyến qua cổng API Gateway duy nhất (:8080).
-          </Text>
-
-          <View style={profileStyles.networkUrlPreview}>
-            <Text style={profileStyles.networkUrlText}>
-              Gateway: {getBaseUrl()}
-              {'\n'}AI Route: {getAiServiceUrl()}
-            </Text>
-          </View>
-
-          <View style={profileStyles.rowInputs}>
-            <View style={[commonStyles.inputGroup, { flex: 2 }]}>
-              <Text style={commonStyles.inputLabel}>Host / Domain</Text>
-              <TextInput
-                testID="input-server-ip"
-                style={commonStyles.input}
-                value={cfgIp}
-                onChangeText={setCfgIp}
-                placeholder="VD: 172.20.10.6"
-                autoCapitalize="none"
-              />
-            </View>
-            <View style={[commonStyles.inputGroup, { flex: 1 }]}>
-              <Text style={commonStyles.inputLabel}>Cổng</Text>
-              <TextInput
-                testID="input-server-port"
-                style={commonStyles.input}
-                value={cfgPort}
-                onChangeText={setCfgPort}
-                keyboardType="numeric"
-              />
-            </View>
-          </View>
-
-          <View style={commonStyles.inputGroup}>
-            <Text style={commonStyles.inputLabel}>Custom AI Service URL (tùy chọn)</Text>
-            <TextInput
-              testID="input-ai-custom-url"
-              style={commonStyles.input}
-              value={cfgAiUrl}
-              onChangeText={setCfgAiUrl}
-              placeholder="Để trống để dùng chung API Gateway (:8080)"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View style={profileStyles.networkActionsRow}>
-            <TouchableOpacity
-              testID="btn-ping-server"
-              style={profileStyles.pingBtn}
-              onPress={handlePingServer}
-              activeOpacity={0.8}
-              disabled={isPinging}
-            >
-              {isPinging ? (
-                <ActivityIndicator color={COLORS.primary} size="small" />
-              ) : (
-                <Text style={profileStyles.pingBtnText}>📡 Kiểm Tra Kết Nối</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              testID="btn-save-network"
-              style={profileStyles.networkSaveBtn}
-              onPress={handleSaveNetworkConfig}
-              activeOpacity={0.8}
-            >
-              <Text style={profileStyles.saveBtnText}>Lưu Mạng</Text>
-            </TouchableOpacity>
-          </View>
-
-          {pingResult ? (
-            <View
-              testID="ping-status-box"
-              style={[
-                profileStyles.pingStatusBox,
-                pingResult.ok ? profileStyles.pingStatusOk : profileStyles.pingStatusFail,
-              ]}
-            >
-              <Text
-                style={
-                  pingResult.ok
-                    ? profileStyles.pingStatusTextOk
-                    : profileStyles.pingStatusTextFail
-                }
-              >
-                {pingResult.ok ? '🟢 ' : '🔴 '}
-                {pingResult.message}
-              </Text>
-            </View>
-          ) : null}
-        </View>
       </ScrollView>
+
+      {/* Account Info Edit Modal */}
+      <AccountEditModal
+        visible={accountModalVisible}
+        user={user}
+        onSave={async (payload) => {
+          await updateAccountInfo(payload);
+          Alert.alert('Thành công', 'Đã cập nhật thông tin tài khoản!');
+        }}
+        onClose={() => setAccountModalVisible(false)}
+      />
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        visible={passwordModalVisible}
+        onSubmit={async (payload) => {
+          await changePassword(payload);
+          Alert.alert('Thành công', 'Đổi mật khẩu thành công!');
+        }}
+        onClose={() => setPasswordModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }

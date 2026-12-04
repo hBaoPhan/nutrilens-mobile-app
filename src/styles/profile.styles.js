@@ -383,4 +383,73 @@ export const profileStyles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textWhite,
   },
+
+  // Nutrition Targets Summary Grid & Account Quick Actions
+  headerStreakWrap: {
+    marginTop: SPACING.sm,
+  },
+  targetsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: SPACING.sm,
+  },
+  targetMetricBox: {
+    width: '48%',
+    backgroundColor: COLORS.cardMuted,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: SPACING.md,
+    alignItems: 'center',
+  },
+  targetMetricLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+    marginBottom: 2,
+  },
+  targetMetricValue: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  targetMacroRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 4,
+  },
+  targetMacroPill: {
+    flex: 1,
+    borderRadius: RADIUS.md,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  targetMacroText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  accountActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: SPACING.md,
+    width: '100%',
+  },
+  accountActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.cardMuted,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  accountActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
 });

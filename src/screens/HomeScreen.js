@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
+import { computeActivityStreak } from '../utils/streakCalculator';
+import { StreakFlameBadge } from '../components/common/StreakFlameBadge';
 import { CalorieGaugeCard } from '../components/dashboard/CalorieGaugeCard';
 import { MacroMetricsRow } from '../components/dashboard/MacroMetricsRow';
 import { MealQuickCards } from '../components/dashboard/MealQuickCards';
@@ -21,6 +23,7 @@ import { homeStyles } from '../styles/home.styles';
 export function HomeScreen({ onNavigateTab }) {
   const { user, isAuthenticated } = useAuth();
   const {
+    allMealLogs,
     dailySummary,
     waterMl,
     waterGoalMl,
@@ -35,6 +38,11 @@ export function HomeScreen({ onNavigateTab }) {
     setSelectedMealFilter,
     isLoading,
   } = useNutrition();
+
+  const streak = useMemo(
+    () => (isAuthenticated ? computeActivityStreak(allMealLogs) : { streakDays: 0, isActiveToday: false }),
+    [allMealLogs, isAuthenticated]
+  );
 
   const handleRefresh = async () => {
     await Promise.all([
@@ -62,23 +70,20 @@ export function HomeScreen({ onNavigateTab }) {
           <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />
         }
       >
-        {/* 1. Greeting Header Card */}
+        {/* 1. Greeting Header Card with Top-Right TikTok Streak Flame */}
         <View style={homeStyles.headerCard}>
           <View style={homeStyles.headerLeft}>
             <Text style={homeStyles.greetingTitle}>Xin chào, {displayName} 👋</Text>
             <Text style={homeStyles.greetingSubtitle}>
-              Mục tiêu dinh dưỡng thông minh hàng ngày
+              Theo dõi dinh dưỡng thông minh mỗi ngày
             </Text>
           </View>
-          <TouchableOpacity
-            style={homeStyles.avatarPill}
-            onPress={() => onNavigateTab && onNavigateTab('Profile')}
-            activeOpacity={0.8}
-          >
-            <Text style={homeStyles.avatarEmoji}>
-              {user.gender === 'FEMALE' ? '👩‍🦰' : '🧑‍💻'}
-            </Text>
-          </TouchableOpacity>
+          <StreakFlameBadge
+            testID="home-streak-flame"
+            streakDays={streak.streakDays}
+            isActiveToday={streak.isActiveToday}
+            onPress={() => onNavigateTab && onNavigateTab('Insights')}
+          />
         </View>
 
         {/* 2. Calorie Gauge Card */}
@@ -90,10 +95,10 @@ export function HomeScreen({ onNavigateTab }) {
           onPress={() => onNavigateTab && onNavigateTab('Diary')}
         />
 
-        {/* Clinical Macro Breakdown Row */}
+        {/* 3. Nutrition Macro Breakdown Row */}
         <View style={homeStyles.gaugeCard}>
           <Text style={[homeStyles.sectionTitle, { alignSelf: 'flex-start' }]}>
-            Chỉ Số Dinh Dưỡng Đa Lượng (Macros)
+            Cân Bằng Dinh Dưỡng Hôm Nay
           </Text>
           <MacroMetricsRow
             proteinG={dailySummary.proteinG}
@@ -105,7 +110,7 @@ export function HomeScreen({ onNavigateTab }) {
           />
         </View>
 
-        {/* 3. Today's Meals Quick Overview */}
+        {/* 4. Today's Meals Quick Overview */}
         <View style={homeStyles.sectionHeader}>
           <Text style={homeStyles.sectionTitle}>Bữa Ăn Hôm Nay</Text>
           <TouchableOpacity
@@ -123,7 +128,7 @@ export function HomeScreen({ onNavigateTab }) {
           onSelectMeal={handleSelectQuickMeal}
         />
 
-        {/* 4. Water Intake Tracker Widget */}
+        {/* 5. Water Intake Tracker Widget */}
         <WaterIntakeCard
           waterMl={waterMl}
           waterGoalMl={waterGoalMl}
@@ -131,15 +136,9 @@ export function HomeScreen({ onNavigateTab }) {
           onResetWater={resetWaterIntake}
         />
 
-        {/* 5. Daily Health Tip Card */}
-        <View style={homeStyles.sectionHeader}>
-          <Text style={homeStyles.sectionTitle}>Mẹo Dinh Dưỡng Hôm Nay</Text>
-        </View>
-        <DailyTipCard tip={currentTip} onShuffle={shuffleNextTip} />
-
-        {/* 6. AI RAG Recommendation Card */}
+        {/* 6. Meal Recommendation Section (Positioned ABOVE Daily Tip matching Unity 24b9c92) */}
         {recommendation ? (
-          <>
+          <View testID="home-section-recommendation">
             <View style={homeStyles.sectionHeader}>
               <Text style={homeStyles.sectionTitle}>Gợi Ý Bữa Ăn Tiếp Theo</Text>
             </View>
@@ -147,8 +146,16 @@ export function HomeScreen({ onNavigateTab }) {
               recommendation={recommendation}
               onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
             />
-          </>
+          </View>
         ) : null}
+
+        {/* 7. Daily Health Tip Card */}
+        <View testID="home-section-tip">
+          <View style={homeStyles.sectionHeader}>
+            <Text style={homeStyles.sectionTitle}>Mẹo Dinh Dưỡng Hôm Nay</Text>
+          </View>
+          <DailyTipCard tip={currentTip} onShuffle={shuffleNextTip} />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

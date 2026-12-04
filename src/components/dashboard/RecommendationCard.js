@@ -15,7 +15,7 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
     <View style={homeStyles.recommendCard}>
       <View style={homeStyles.recommendHeader}>
         <View style={homeStyles.recommendAiBadge}>
-          <Text style={homeStyles.recommendAiText}>✨ Gợi Ý AI RAG</Text>
+          <Text style={homeStyles.recommendAiText}>✨ Gợi Ý Thông Minh</Text>
         </View>
         <Text style={homeStyles.recommendMealBadge}>
           {recommendation.targetMealType || 'Bữa Ăn Tiếp Theo'} •{' '}
