@@ -1,7 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiConfig, API_ENDPOINTS } from '../config/api';
-import { httpClient, AUTH_TOKEN_STORAGE_KEY } from './httpClient';
+import {
+  httpClient,
+  AUTH_TOKEN_STORAGE_KEY,
+  REFRESH_TOKEN_STORAGE_KEY,
+} from './httpClient';
 import { serializeCodeCsv, parseCodeCsv } from '../utils/clinicalHealth';
+import { getDeviceHeaders } from '../utils/deviceInfo';
 
 export const USER_STORAGE_KEY = 'nutrilens_user_data';
 
@@ -26,10 +31,47 @@ export function validateProfilePayload(profileData) {
   return null;
 }
 
+export function validateAccountInfoPayload({ fullName, email }) {
+  const cleanName = String(fullName || '').trim();
+  const cleanEmail = String(email || '').trim();
+  if (cleanName.length < 2 || cleanName.length > 100) {
+    return 'Họ và tên phải từ 2 đến 100 ký tự.';
+  }
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 150) {
+    return 'Định dạng email không hợp lệ.';
+  }
+  return null;
+}
+
+export function validateChangePasswordPayload({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+}) {
+  if (!currentPassword || !String(currentPassword).trim()) {
+    return 'Vui lòng nhập mật khẩu hiện tại.';
+  }
+  if (!newPassword || String(newPassword).length < 6 || String(newPassword).length > 100) {
+    return 'Mật khẩu mới phải từ 6 đến 100 ký tự.';
+  }
+  if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+    return 'Mật khẩu xác nhận không khớp.';
+  }
+  return null;
+}
+
 export const authService = {
   async getStoredToken() {
     try {
       return await AsyncStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  async getStoredRefreshToken() {
+    try {
+      return await AsyncStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
     } catch {
       return null;
     }
@@ -49,6 +91,9 @@ export const authService = {
     if (authResponse.token) {
       await AsyncStorage.setItem(AUTH_TOKEN_STORAGE_KEY, authResponse.token);
     }
+    if (authResponse.refreshToken) {
+      await AsyncStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, authResponse.refreshToken);
+    }
     await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authResponse));
   },
 
@@ -61,7 +106,7 @@ export const authService = {
     const data = await httpClient.post(
       API_ENDPOINTS.AUTH_LOGIN,
       { username: cleanUser, password },
-      { auth: false }
+      { auth: false, headers: getDeviceHeaders() }
     );
 
     if (data && data.token) {
@@ -95,12 +140,31 @@ export const authService = {
 
     const data = await httpClient.post(API_ENDPOINTS.AUTH_REGISTER, payload, {
       auth: false,
+      headers: getDeviceHeaders(),
     });
 
     if (data && data.token) {
       await this.persistSession(data);
     }
     return data;
+  },
+
+  async refreshSession() {
+    const refreshToken = await this.getStoredRefreshToken();
+    if (!refreshToken) return null;
+
+    const data = await httpClient.post(
+      API_ENDPOINTS.AUTH_REFRESH,
+      { refreshToken },
+      { auth: false, headers: getDeviceHeaders(), timeoutMs: 10000 }
+    );
+
+    if (data && data.token) {
+      const existing = (await this.getStoredUser()) || {};
+      await this.persistSession({ ...existing, ...data });
+      return data.token;
+    }
+    return null;
   },
 
   async updateProfile(username, profileData) {
@@ -138,6 +202,45 @@ export const authService = {
     return merged;
   },
 
+  async updateAccountInfo({ fullName, email }) {
+    const err = validateAccountInfoPayload({ fullName, email });
+    if (err) throw new Error(err);
+
+    const payload = {
+      fullName: String(fullName).trim(),
+      email: String(email).trim(),
+    };
+
+    const updated = await httpClient.put(API_ENDPOINTS.AUTH_ACCOUNT, payload, {
+      auth: true,
+      headers: getDeviceHeaders(),
+    });
+
+    const existing = (await this.getStoredUser()) || {};
+    const merged = {
+      ...existing,
+      ...payload,
+      ...(updated && typeof updated === 'object' ? updated : {}),
+    };
+    await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged));
+    return merged;
+  },
+
+  async changePassword({ currentPassword, newPassword, confirmPassword }) {
+    const err = validateChangePasswordPayload({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    });
+    if (err) throw new Error(err);
+
+    return httpClient.put(
+      API_ENDPOINTS.AUTH_CHANGE_PASSWORD,
+      { currentPassword, newPassword },
+      { auth: true, headers: getDeviceHeaders() }
+    );
+  },
+
   async pingServer() {
     const start = Date.now();
     const url = ApiConfig.getBaseUrl();
@@ -167,6 +270,27 @@ export const authService = {
   },
 
   async logout() {
-    await AsyncStorage.multiRemove([AUTH_TOKEN_STORAGE_KEY, USER_STORAGE_KEY]);
+    const [token, refreshToken] = await Promise.all([
+      this.getStoredToken(),
+      this.getStoredRefreshToken(),
+    ]);
+
+    if (token || refreshToken) {
+      try {
+        await httpClient.post(
+          API_ENDPOINTS.AUTH_LOGOUT,
+          { refreshToken: refreshToken || null },
+          { auth: true, headers: getDeviceHeaders(), timeoutMs: 6000, _isRetry: true }
+        );
+      } catch (e) {
+        console.warn('[NutriLens Auth] Server logout notification skipped:', e?.message);
+      }
+    }
+
+    await AsyncStorage.multiRemove([
+      AUTH_TOKEN_STORAGE_KEY,
+      REFRESH_TOKEN_STORAGE_KEY,
+      USER_STORAGE_KEY,
+    ]);
   },
 };

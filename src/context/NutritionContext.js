@@ -20,7 +20,7 @@ import { NUTRITION_TIPS } from '../constants/tipsData';
 const NutritionContext = createContext(null);
 
 export function NutritionProvider({ children }) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, subscribeAccountSwitch } = useAuth();
 
   const [selectedDate, setSelectedDate] = useState(() =>
     new Date().toISOString().split('T')[0]
@@ -39,9 +39,22 @@ export function NutritionProvider({ children }) {
   const waterSyncSeqRef = useRef(0);
 
   const waterGoalMl = useMemo(
-    () => calculateDailyWaterGoalMl(user.weightKg, user.activityLevel),
-    [user.weightKg, user.activityLevel]
+    () => (isAuthenticated ? calculateDailyWaterGoalMl(user.weightKg, user.activityLevel) : 0),
+    [isAuthenticated, user.weightKg, user.activityLevel]
   );
+
+  // Clear water intake, meal logs, and recommendation immediately on logout/account switch
+  useEffect(() => {
+    if (!subscribeAccountSwitch) return undefined;
+    return subscribeAccountSwitch((nextUsername) => {
+      waterSyncSeqRef.current += 1;
+      if (!nextUsername) {
+        setAllMealLogs([]);
+        setWaterMl(0);
+        setRecommendation(null);
+      }
+    });
+  }, [subscribeAccountSwitch]);
 
   useEffect(() => {
     let mounted = true;
@@ -175,8 +188,26 @@ export function NutritionProvider({ children }) {
     return map;
   }, [allMealLogs]);
 
-  // Daily Summary for Today (Dashboard) or Selected Date
+  // Daily Summary for Today (Dashboard) — clears targets to 0 in guest mode matching Unity 4cd401d
   const dailySummary = useMemo(() => {
+    if (!isAuthenticated) {
+      return {
+        dailyGoal: 0,
+        consumedKcal: 0,
+        remainingKcal: 0,
+        progressPercent: 0,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        targetProtein: 0,
+        targetCarbs: 0,
+        targetFat: 0,
+        breakfastKcal: 0,
+        lunchKcal: 0,
+        dinnerKcal: 0,
+      };
+    }
+
     const dailyGoal = user.dailyCalorieGoal || 2000;
     const todayIso = new Date().toISOString().split('T')[0];
     const todayLogs = allMealLogs.filter(
@@ -234,7 +265,7 @@ export function NutritionProvider({ children }) {
       lunchKcal: Math.round(lunchKcal),
       dinnerKcal: Math.round(dinnerKcal),
     };
-  }, [allMealLogs, user]);
+  }, [allMealLogs, isAuthenticated, user]);
 
   const filteredMealLogs = useMemo(() => {
     if (selectedMealFilter === 'ALL') return logsForSelectedDate;

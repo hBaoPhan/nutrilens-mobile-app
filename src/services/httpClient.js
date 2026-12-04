@@ -2,11 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiConfig } from '../config/api';
 
 export const AUTH_TOKEN_STORAGE_KEY = 'nutrilens_jwt_token';
+export const REFRESH_TOKEN_STORAGE_KEY = 'nutrilens_refresh_token';
 
 const DEFAULT_TIMEOUT_MS = 12000;
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, code = 'UNKNOWN_ERROR', data = null, isNetworkError = false } = {}) {
+  constructor(
+    message,
+    { status = 0, code = 'UNKNOWN_ERROR', data = null, isNetworkError = false } = {}
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -17,6 +21,8 @@ export class ApiError extends Error {
 }
 
 let unauthorizedHandler = null;
+let refreshHandler = null;
+let inFlightRefreshPromise = null;
 
 async function parseResponseBody(response) {
   const rawText = await response.text();
@@ -45,9 +51,26 @@ function extractErrorMessage(status, data, fallbackUrl) {
   return `Yêu cầu thất bại (HTTP ${status}) tại ${fallbackUrl}`;
 }
 
+async function runSingleFlightRefresh() {
+  if (!refreshHandler) return null;
+  if (!inFlightRefreshPromise) {
+    inFlightRefreshPromise = Promise.resolve()
+      .then(() => refreshHandler())
+      .catch(() => null)
+      .finally(() => {
+        inFlightRefreshPromise = null;
+      });
+  }
+  return inFlightRefreshPromise;
+}
+
 export const httpClient = {
   setOnUnauthorized(handler) {
     unauthorizedHandler = typeof handler === 'function' ? handler : null;
+  },
+
+  setRefreshHandler(handler) {
+    refreshHandler = typeof handler === 'function' ? handler : null;
   },
 
   async getStoredToken() {
@@ -69,11 +92,13 @@ export const httpClient = {
       useAiBase = false,
       timeoutMs = DEFAULT_TIMEOUT_MS,
       isFormData = false,
+      _isRetry = false,
     } = {}
   ) {
-    const url = path.startsWith('http://') || path.startsWith('https://')
-      ? path
-      : ApiConfig.buildUrl(path, query, { useAiBase });
+    const url =
+      path.startsWith('http://') || path.startsWith('https://')
+        ? path
+        : ApiConfig.buildUrl(path, query, { useAiBase });
 
     const finalHeaders = {
       Accept: 'application/json',
@@ -116,6 +141,24 @@ export const httpClient = {
       const data = await parseResponseBody(response);
 
       if (!response.ok) {
+        // Silent Refresh Token Rotation retry on HTTP 401
+        if (response.status === 401 && auth && !_isRetry && refreshHandler) {
+          const newToken = await runSingleFlightRefresh();
+          if (newToken) {
+            return this.request(path, {
+              method,
+              body,
+              query,
+              headers,
+              auth,
+              useAiBase,
+              timeoutMs,
+              isFormData,
+              _isRetry: true,
+            });
+          }
+        }
+
         const message = extractErrorMessage(response.status, data, url);
         if (response.status === 401 && unauthorizedHandler) {
           unauthorizedHandler();
@@ -142,12 +185,15 @@ export const httpClient = {
         });
       }
 
-      throw new ApiError(`Không thể kết nối máy chủ (${ApiConfig.getBaseUrl()}). Vui lòng kiểm tra mạng.`, {
-        status: 0,
-        code: 'NETWORK_ERROR',
-        data: error?.message || null,
-        isNetworkError: true,
-      });
+      throw new ApiError(
+        `Không thể kết nối máy chủ (${ApiConfig.getBaseUrl()}). Vui lòng kiểm tra mạng.`,
+        {
+          status: 0,
+          code: 'NETWORK_ERROR',
+          data: error?.message || null,
+          isNetworkError: true,
+        }
+      );
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
     }

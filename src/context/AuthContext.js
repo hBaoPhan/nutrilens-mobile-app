@@ -12,7 +12,7 @@ export const DEFAULT_GUEST = {
   role: 'ROLE_USER',
   weightKg: 65.0,
   heightCm: 170.0,
-  dailyCalorieGoal: 2000,
+  dailyCalorieGoal: 0,
   gender: 'MALE',
   age: 25,
   activityLevel: 'SEDENTARY',
@@ -28,7 +28,7 @@ function normalizeUserRecord(raw) {
     ...raw,
     weightKg: parseFloat(raw.weightKg) || DEFAULT_GUEST.weightKg,
     heightCm: parseFloat(raw.heightCm) || DEFAULT_GUEST.heightCm,
-    dailyCalorieGoal: parseInt(raw.dailyCalorieGoal, 10) || DEFAULT_GUEST.dailyCalorieGoal,
+    dailyCalorieGoal: parseInt(raw.dailyCalorieGoal, 10) || 2000,
     age: parseInt(raw.age, 10) || DEFAULT_GUEST.age,
     healthConditions: raw.healthConditions || '',
     allergies: raw.allergies || '',
@@ -68,10 +68,22 @@ export function AuthProvider({ children }) {
   }, [notifyAccountSwitch]);
 
   useEffect(() => {
+    httpClient.setRefreshHandler(async () => {
+      const freshToken = await authService.refreshSession();
+      if (freshToken) {
+        setToken(freshToken);
+      }
+      return freshToken;
+    });
+
     httpClient.setOnUnauthorized(() => {
       logout();
     });
-    return () => httpClient.setOnUnauthorized(null);
+
+    return () => {
+      httpClient.setRefreshHandler(null);
+      httpClient.setOnUnauthorized(null);
+    };
   }, [logout]);
 
   useEffect(() => {
@@ -155,6 +167,34 @@ export function AuthProvider({ children }) {
     [user.username]
   );
 
+  const updateAccountInfo = useCallback(async ({ fullName, email }) => {
+    setLoading(true);
+    try {
+      const updated = await authService.updateAccountInfo({ fullName, email });
+      const normalized = normalizeUserRecord(updated);
+      setUser(normalized);
+      return normalized;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const changePassword = useCallback(
+    async ({ currentPassword, newPassword, confirmPassword }) => {
+      setLoading(true);
+      try {
+        return await authService.changePassword({
+          currentPassword,
+          newPassword,
+          confirmPassword,
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -165,6 +205,8 @@ export function AuthProvider({ children }) {
         login,
         register,
         updateProfile,
+        updateAccountInfo,
+        changePassword,
         logout,
         subscribeAccountSwitch,
       }}
