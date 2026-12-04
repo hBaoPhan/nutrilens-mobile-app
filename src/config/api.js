@@ -6,14 +6,32 @@ export const STORAGE_KEYS = {
   AI_CUSTOM_URL: 'nutrilens_ai_custom_url',
 };
 
-export const DEFAULT_HOST = '172.20.10.6';
+export const PRODUCTION_API_URL = 'https://api.nutrilen.app';
+export const DEFAULT_HOST = PRODUCTION_API_URL;
 export const DEFAULT_GATEWAY_PORT = 8080;
 
+const STALE_LOCAL_HOSTS = new Set([
+  '192.168.1.100',
+  '192.168.1.6',
+  '192.168.1.147',
+  '172.20.10.6',
+  'localhost',
+  '127.0.0.1',
+  'nutrilen.app',
+  'https://nutrilen.app',
+  'http://nutrilen.app',
+]);
+
 export const API_ENDPOINTS = {
-  // Auth Service (via API Gateway :8080)
+  // Auth Service (via API Gateway)
   AUTH_LOGIN: '/api/v1/auth/login',
   AUTH_REGISTER: '/api/v1/auth/register',
+  AUTH_REFRESH: '/api/v1/auth/refresh',
+  AUTH_LOGOUT: '/api/v1/auth/logout',
   AUTH_PROFILE: '/api/v1/auth/profile',
+  AUTH_ME: '/api/v1/auth/me',
+  AUTH_ACCOUNT: '/api/v1/auth/account',
+  AUTH_CHANGE_PASSWORD: '/api/v1/auth/change-password',
 
   // Nutrition Service
   FOODS: '/api/v1/nutrition/foods',
@@ -28,17 +46,19 @@ export const API_ENDPOINTS = {
   // Recommendation Service
   RECOMMENDATIONS_NEXT_MEAL: '/api/v1/nutrition/recommendations/next-meal',
 
-  // AI Service (proxied via API Gateway :8080 by default)
+  // AI Service (proxied via unified API Gateway)
   VISION_SEGMENT: '/api/v1/vision/segment',
   CHATBOT_CHAT: '/api/v1/chatbot/chat',
   CHATBOT_HISTORY: '/api/v1/chatbot/history',
 };
 
 const CLOUD_DOMAIN_HINTS = [
+  '.nutrilen.app',
   '.railway.app',
   '.up.railway.app',
   '.onrender.com',
   '.vercel.app',
+  '.app',
   '.com',
   '.net',
   '.vn',
@@ -53,18 +73,36 @@ function isCloudDomain(host) {
   return CLOUD_DOMAIN_HINTS.some((suffix) => lower.includes(suffix));
 }
 
+export function getEnvApiOverride() {
+  const envUrl =
+    typeof process !== 'undefined' && process.env && process.env.EXPO_PUBLIC_API_URL
+      ? stripTrailingSlashes(process.env.EXPO_PUBLIC_API_URL)
+      : '';
+  return envUrl || '';
+}
+
 export class ApiConfig {
-  static serverIp = DEFAULT_HOST;
+  static serverIp = getEnvApiOverride() || PRODUCTION_API_URL;
   static serverPort = DEFAULT_GATEWAY_PORT;
   static aiCustomUrl = '';
 
   static resetDefaults() {
-    this.serverIp = DEFAULT_HOST;
+    this.serverIp = getEnvApiOverride() || PRODUCTION_API_URL;
     this.serverPort = DEFAULT_GATEWAY_PORT;
     this.aiCustomUrl = '';
   }
 
   static async loadConfig() {
+    const envOverride = getEnvApiOverride();
+    if (envOverride) {
+      this.serverIp = envOverride;
+      return {
+        serverIp: this.serverIp,
+        serverPort: this.serverPort,
+        aiCustomUrl: this.aiCustomUrl,
+      };
+    }
+
     try {
       const [ip, port, aiUrl] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.SERVER_IP),
@@ -72,17 +110,25 @@ export class ApiConfig {
         AsyncStorage.getItem(STORAGE_KEYS.AI_CUSTOM_URL),
       ]);
 
-      if (ip && ip.trim()) {
-        this.serverIp = ip.trim();
+      const cleanedStoredIp = stripTrailingSlashes(ip);
+      if (cleanedStoredIp && !STALE_LOCAL_HOSTS.has(cleanedStoredIp.toLowerCase())) {
+        this.serverIp = cleanedStoredIp;
+      } else {
+        this.serverIp = PRODUCTION_API_URL;
+        if (cleanedStoredIp && STALE_LOCAL_HOSTS.has(cleanedStoredIp.toLowerCase())) {
+          await AsyncStorage.setItem(STORAGE_KEYS.SERVER_IP, PRODUCTION_API_URL);
+        }
       }
+
       if (port) {
         const parsedPort = parseInt(port, 10);
         if (!Number.isNaN(parsedPort) && parsedPort > 0 && parsedPort <= 65535) {
           this.serverPort = parsedPort;
         }
       }
+
       if (aiUrl !== null) {
-        this.aiCustomUrl = aiUrl.trim();
+        this.aiCustomUrl = stripTrailingSlashes(aiUrl);
       }
     } catch (e) {
       console.warn('[NutriLens] Failed to load API config:', e?.message || e);
@@ -99,7 +145,7 @@ export class ApiConfig {
     try {
       if (ip !== undefined) {
         const cleanedIp = stripTrailingSlashes(ip);
-        this.serverIp = cleanedIp || DEFAULT_HOST;
+        this.serverIp = cleanedIp || PRODUCTION_API_URL;
         await AsyncStorage.setItem(STORAGE_KEYS.SERVER_IP, this.serverIp);
       }
 
@@ -128,7 +174,7 @@ export class ApiConfig {
   }
 
   static getBaseUrl() {
-    const rawHost = stripTrailingSlashes(this.serverIp) || DEFAULT_HOST;
+    const rawHost = stripTrailingSlashes(this.serverIp) || PRODUCTION_API_URL;
 
     if (rawHost.startsWith('http://') || rawHost.startsWith('https://')) {
       return rawHost;
@@ -138,7 +184,6 @@ export class ApiConfig {
       return `https://${rawHost}`;
     }
 
-    // If host already specifies a port (e.g., "192.168.1.10:8080"), don't duplicate
     if (/:\d+$/.test(rawHost)) {
       return `http://${rawHost}`;
     }
@@ -146,11 +191,6 @@ export class ApiConfig {
     return `http://${rawHost}:${this.serverPort}`;
   }
 
-  /**
-   * Matches Unity ARNutriLensSceneManager.GetAiServiceUrl():
-   * Routes all AI Vision & Chatbot traffic through the unified API Gateway (:8080)
-   * unless an explicit custom AI service URL is configured.
-   */
   static getAiServiceUrl() {
     const custom = stripTrailingSlashes(this.aiCustomUrl);
     if (custom) {

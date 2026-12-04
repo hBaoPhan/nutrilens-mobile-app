@@ -1,3 +1,6 @@
+export const CANONICAL_MEAL_TYPES = ['BREAKFAST', 'LUNCH', 'DINNER'];
+export const CANONICAL_FITNESS_GOALS = ['LOSE_WEIGHT', 'MAINTAIN', 'GAIN_WEIGHT'];
+
 export const FOODS_DATABASE = [
   // ==============================================================================
   // TIER 1: 14 VIETNAMESE COMPOSITE DISHES
@@ -366,9 +369,102 @@ export const FOODS_DATABASE = [
     emoji: '🥩',
     density: 1.05,
   },
+
+  // ==============================================================================
+  // TIER 3: 6 HEALTHY FRUITS & YOGURT (30-Class Model Parity with Unity)
+  // ==============================================================================
+  {
+    id: '25',
+    foodCode: 'ORANGE',
+    name: 'Cam Tươi Mọng Nước',
+    category: 'Breakfast',
+    foodType: 'ATOMIC_INGREDIENT',
+    kcal: 70,
+    weightG: 150,
+    volumeCm3: 160,
+    proteinG: 1.35,
+    carbsG: 17.7,
+    fatG: 0.15,
+    emoji: '🍊',
+    density: 0.94,
+  },
+  {
+    id: '26',
+    foodCode: 'BANANA',
+    name: 'Chuối Tiêu Chín',
+    category: 'Breakfast',
+    foodType: 'ATOMIC_INGREDIENT',
+    kcal: 105,
+    weightG: 120,
+    volumeCm3: 126,
+    proteinG: 1.3,
+    carbsG: 27.0,
+    fatG: 0.4,
+    emoji: '🍌',
+    density: 0.95,
+  },
+  {
+    id: '27',
+    foodCode: 'APPLE',
+    name: 'Táo Đỏ Tươi',
+    category: 'Breakfast',
+    foodType: 'ATOMIC_INGREDIENT',
+    kcal: 95,
+    weightG: 182,
+    volumeCm3: 214,
+    proteinG: 0.5,
+    carbsG: 25.0,
+    fatG: 0.3,
+    emoji: '🍎',
+    density: 0.85,
+  },
+  {
+    id: '28',
+    foodCode: 'COCONUT',
+    name: 'Cơm Dừa Tươi Nạo',
+    category: 'Breakfast',
+    foodType: 'ATOMIC_INGREDIENT',
+    kcal: 354,
+    weightG: 100,
+    volumeCm3: 102,
+    proteinG: 3.3,
+    carbsG: 15.2,
+    fatG: 33.5,
+    emoji: '🥥',
+    density: 0.98,
+  },
+  {
+    id: '29',
+    foodCode: 'SUA_CHUA',
+    name: 'Sữa Chua Tự Nhiên',
+    category: 'Breakfast',
+    foodType: 'ATOMIC_INGREDIENT',
+    kcal: 61,
+    weightG: 100,
+    volumeCm3: 97,
+    proteinG: 3.5,
+    carbsG: 4.7,
+    fatG: 3.3,
+    emoji: '🥛',
+    density: 1.03,
+  },
+  {
+    id: '30',
+    foodCode: 'WATERMELON',
+    name: 'Dưa Hấu Đỏ Tươi',
+    category: 'Breakfast',
+    foodType: 'ATOMIC_INGREDIENT',
+    kcal: 75,
+    weightG: 250,
+    volumeCm3: 260,
+    proteinG: 1.5,
+    carbsG: 19.0,
+    fatG: 0.5,
+    emoji: '🍉',
+    density: 0.96,
+  },
 ];
 
-// Alias mapping between YOLOv8 taxonomy codes and backend/local database codes
 export const FOOD_CODE_ALIASES = {
   BEEF_PHO: 'PHO_BO',
   BROKEN_RICE: 'COM_TAM',

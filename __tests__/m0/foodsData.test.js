@@ -5,13 +5,13 @@ import {
   getFoodsByCategory,
 } from '../../src/constants/foodsData';
 
-describe('Module 0: 24-Class Vietnamese Food Taxonomy & Helpers', () => {
-  test('contains all 24 classes (14 composite dishes + 10 atomic ingredients)', () => {
-    expect(FOODS_DATABASE).toHaveLength(24);
+describe('Module 0: 30-Class Vietnamese Food Taxonomy & Helpers', () => {
+  test('contains all 30 classes (14 composite dishes + 16 atomic ingredients)', () => {
+    expect(FOODS_DATABASE).toHaveLength(30);
     const composites = FOODS_DATABASE.filter((f) => f.foodType === 'COMPOSITE_DISH');
     const atomics = FOODS_DATABASE.filter((f) => f.foodType === 'ATOMIC_INGREDIENT');
     expect(composites).toHaveLength(14);
-    expect(atomics).toHaveLength(10);
+    expect(atomics).toHaveLength(16);
   });
 
   test('normalizes YOLOv8 aliases (BEEF_PHO -> PHO_BO, BROKEN_RICE -> COM_TAM)', () => {
@@ -25,7 +25,7 @@ describe('Module 0: 24-Class Vietnamese Food Taxonomy & Helpers', () => {
     const breakfast = getFoodsByCategory('Breakfast');
     expect(breakfast.length).toBeGreaterThan(0);
     expect(breakfast.every((f) => f.category === 'Breakfast')).toBe(true);
-    expect(getFoodsByCategory('ALL')).toHaveLength(24);
+    expect(getFoodsByCategory('ALL')).toHaveLength(30);
   });
 
   test('every food entry has positive nutritional density and calories', () => {
