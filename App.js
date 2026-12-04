@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { View, Modal } from 'react-native';
+import { View, Text, TouchableOpacity, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfigProvider } from './src/context/ConfigContext';
-import { AuthProvider } from './src/context/AuthContext';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { NutritionProvider } from './src/context/NutritionContext';
 import { ChatbotProvider, useChatbot } from './src/context/ChatbotContext';
 
@@ -23,9 +23,20 @@ import { appStyles } from './src/styles/app.styles';
 function MainApp() {
   const [activeTab, setActiveTab] = useState('Home');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [isScannerAuthGateOpen, setIsScannerAuthGateOpen] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
+  const { isAuthenticated } = useAuth();
   const { openDrawer } = useChatbot();
+
+  // Require authentication before opening Food Scanner (mirrors Unity commit bce5df8)
+  const handleRequestOpenScanner = () => {
+    if (!isAuthenticated) {
+      setIsScannerAuthGateOpen(true);
+      return;
+    }
+    setIsScannerOpen(true);
+  };
 
   return (
     <View style={appStyles.container}>
@@ -39,7 +50,7 @@ function MainApp() {
         {activeTab === 'Diary' && (
           <DiaryScreen
             onNavigateTab={(tab) => setActiveTab(tab)}
-            onOpenScanner={() => setIsScannerOpen(true)}
+            onOpenScanner={handleRequestOpenScanner}
           />
         )}
         {activeTab === 'Insights' && (
@@ -50,17 +61,54 @@ function MainApp() {
         )}
       </View>
 
-      {/* Clinical RAG Chatbot Floating Button (hidden when full-screen scanner is open) */}
+      {/* Clinical Chatbot Floating Button (hidden when full-screen scanner is open) */}
       <ChatbotFab onPress={openDrawer} visible={!isScannerOpen} />
 
       {/* Unity-Parity 5-Slot Bottom Navigation Bar */}
       <BottomNavBar
         activeTab={activeTab}
         onTabSelect={(tab) => setActiveTab(tab)}
-        onOpenScanner={() => setIsScannerOpen(true)}
+        onOpenScanner={handleRequestOpenScanner}
       />
 
-      {/* Full-Screen AR / Camera Scanner Modal */}
+      {/* Guest Auth Gate Prompt for Food Scanner */}
+      <Modal
+        visible={isScannerAuthGateOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsScannerAuthGateOpen(false)}
+      >
+        <View style={appStyles.authGateBackdrop}>
+          <View style={appStyles.authGateCard} testID="scanner-auth-gate-modal">
+            <Text style={appStyles.errorEmoji}>📸</Text>
+            <Text style={appStyles.errorTitle}>Đăng Nhập Để Quét Món Ăn</Text>
+            <Text style={appStyles.errorMessage}>
+              Vui lòng đăng nhập tài khoản để nhận diện món ăn, kiểm tra cảnh báo dị ứng và lưu trực tiếp vào nhật ký dinh dưỡng của bạn.
+            </Text>
+            <View style={appStyles.authGateActions}>
+              <TouchableOpacity
+                testID="scanner-gate-btn-cancel"
+                style={appStyles.authGateCancelBtn}
+                onPress={() => setIsScannerAuthGateOpen(false)}
+              >
+                <Text style={appStyles.authGateCancelText}>Để sau</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="scanner-gate-btn-login"
+                style={appStyles.authGateLoginBtn}
+                onPress={() => {
+                  setIsScannerAuthGateOpen(false);
+                  setActiveTab('Profile');
+                }}
+              >
+                <Text style={appStyles.authGateLoginText}>Đăng Nhập Ngay</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Full-Screen Camera Scanner Modal */}
       <Modal
         visible={isScannerOpen}
         animationType="slide"
@@ -83,7 +131,7 @@ function MainApp() {
         onCompleted={() => setActiveTab('Home')}
       />
 
-      {/* Clinical RAG Chatbot Drawer */}
+      {/* Clinical Nutrition Assistant Drawer */}
       <ChatbotDrawer />
     </View>
   );

@@ -63,7 +63,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         ? uri
         : await cropImageToReticleSquare(uri, width, height);
 
-      setStatusMessage('🔍 Đang phân tích AI (YOLOv8-seg)...');
+      setStatusMessage('🔍 Đang nhận diện món ăn thông minh...');
       const segResult = await visionService.segmentImage(preparedUri);
 
       if (!segResult || !segResult.items || segResult.items.length === 0) {
@@ -226,7 +226,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   }
 
   return (
-    <View style={scannerStyles.container}>
+    <View style={scannerStyles.container} testID="scanner-screen-root">
       <CameraView
         ref={cameraRef}
         style={scannerStyles.camera}
@@ -244,18 +244,24 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
       <SafeAreaView style={scannerStyles.overlayContainer} pointerEvents="box-none">
         <View style={scannerStyles.topBar}>
-          <TouchableOpacity style={scannerStyles.topBtn} onPress={onClose} activeOpacity={0.7}>
+          <TouchableOpacity
+            testID="scanner-btn-close"
+            style={scannerStyles.topBtn}
+            onPress={onClose}
+            activeOpacity={0.7}
+          >
             <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
           <View style={scannerStyles.statusPill}>
             <View style={scannerStyles.statusDot} />
             <Text style={scannerStyles.statusText}>
-              {isProcessing ? '⚡ Đang phân tích AI' : '📸 Quét Dinh Dưỡng 2D'}
+              {isProcessing ? '⚡ Đang phân tích món ăn' : '📸 Quét Món Ăn'}
             </Text>
           </View>
 
           <TouchableOpacity
+            testID="scanner-btn-torch"
             style={scannerStyles.topBtn}
             onPress={() => setTorch((t) => !t)}
             activeOpacity={0.7}
@@ -272,6 +278,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
         <View style={scannerStyles.bottomControls}>
           <TouchableOpacity
+            testID="scanner-btn-gallery"
             style={scannerStyles.sideActionBtn}
             onPress={handlePickImage}
             activeOpacity={0.7}
@@ -282,6 +289,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
           <View style={scannerStyles.shutterOuterRing}>
             <TouchableOpacity
+              testID="scanner-btn-shutter"
               style={scannerStyles.shutterInnerBtn}
               onPress={handleCapture}
               activeOpacity={0.8}
@@ -296,6 +304,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           </View>
 
           <TouchableOpacity
+            testID="scanner-btn-flip"
             style={scannerStyles.sideActionBtn}
             onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
             activeOpacity={0.7}

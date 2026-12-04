@@ -54,4 +54,51 @@ export const appStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+
+  // Scanner Auth Gate Modal
+  authGateBackdrop: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.xl,
+  },
+  authGateCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.xxl,
+    padding: SPACING.xl,
+    alignItems: 'center',
+    ...SHADOWS.modal,
+  },
+  authGateActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  authGateCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.cardMuted,
+    alignItems: 'center',
+  },
+  authGateCancelText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  authGateLoginBtn: {
+    flex: 2,
+    paddingVertical: 12,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  authGateLoginText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textWhite,
+  },
 });
