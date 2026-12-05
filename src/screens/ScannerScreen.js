@@ -38,6 +38,12 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
   const cameraRef = useRef(null);
   const flashAnim = useRef(new Animated.Value(0)).current;
+  // Synchronous anti-spam guard + post-capture cooldown (prevents multi-tap before React re-renders)
+  const captureLockRef = useRef(false);
+  const lastCaptureFinishedAtRef = useRef(0);
+  const CAPTURE_COOLDOWN_MS = 1200;
+
+  const isShutterBlocked = isProcessing || Boolean(analysisResult);
 
   const triggerShutterFlash = () => {
     Animated.sequence([
@@ -104,7 +110,17 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   };
 
   const handleCapture = async () => {
-    if (!cameraRef.current || isProcessing) return;
+    if (!cameraRef.current || captureLockRef.current || isShutterBlocked) return;
+
+    const now = Date.now();
+    if (now - lastCaptureFinishedAtRef.current < CAPTURE_COOLDOWN_MS) {
+      return;
+    }
+
+    // Lock synchronously before awaiting camera hardware so rapid taps cannot queue duplicate scans
+    captureLockRef.current = true;
+    setIsProcessing(true);
+    setStatusMessage('📸 Đang chụp ảnh món ăn...');
 
     try {
       triggerShutterFlash();
@@ -125,10 +141,17 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         uri: 'file://simulated_capture.jpg',
         skipCrop: true,
       });
+    } finally {
+      captureLockRef.current = false;
+      lastCaptureFinishedAtRef.current = Date.now();
+      setIsProcessing(false);
     }
   };
 
   const handlePickImage = async () => {
+    if (captureLockRef.current || isShutterBlocked) return;
+
+    captureLockRef.current = true;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -145,9 +168,13 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           height: asset.height,
           skipCrop: true, // Already 1:1 edited via picker
         });
+        lastCaptureFinishedAtRef.current = Date.now();
       }
     } catch (e) {
       console.warn('[NutriLens] Gallery picker error:', e);
+    } finally {
+      captureLockRef.current = false;
+      setIsProcessing(false);
     }
   };
 
@@ -279,10 +306,13 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         <View style={scannerStyles.bottomControls}>
           <TouchableOpacity
             testID="scanner-btn-gallery"
-            style={scannerStyles.sideActionBtn}
+            style={[
+              scannerStyles.sideActionBtn,
+              isShutterBlocked && scannerStyles.sideActionBtnDisabled,
+            ]}
             onPress={handlePickImage}
             activeOpacity={0.7}
-            disabled={isProcessing}
+            disabled={isShutterBlocked}
           >
             <Ionicons name="images" size={24} color="#FFFFFF" />
           </TouchableOpacity>
@@ -290,10 +320,13 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           <View style={scannerStyles.shutterOuterRing}>
             <TouchableOpacity
               testID="scanner-btn-shutter"
-              style={scannerStyles.shutterInnerBtn}
+              style={[
+                scannerStyles.shutterInnerBtn,
+                isShutterBlocked && scannerStyles.shutterInnerBtnDisabled,
+              ]}
               onPress={handleCapture}
               activeOpacity={0.8}
-              disabled={isProcessing}
+              disabled={isShutterBlocked}
             >
               {isProcessing ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
@@ -305,9 +338,13 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
           <TouchableOpacity
             testID="scanner-btn-flip"
-            style={scannerStyles.sideActionBtn}
+            style={[
+              scannerStyles.sideActionBtn,
+              isShutterBlocked && scannerStyles.sideActionBtnDisabled,
+            ]}
             onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
             activeOpacity={0.7}
+            disabled={isShutterBlocked}
           >
             <Ionicons name="camera-reverse" size={24} color="#FFFFFF" />
           </TouchableOpacity>

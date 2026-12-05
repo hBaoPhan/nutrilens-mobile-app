@@ -2,7 +2,11 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import App from '../../App';
-import { normalizeSegmentationResponse } from '../../src/services/visionService';
+import { normalizeSegmentationResponse, visionService } from '../../src/services/visionService';
+import { nutritionService } from '../../src/services/nutritionService';
+import { ScannerScreen } from '../../src/screens/ScannerScreen';
+import { AuthProvider } from '../../src/context/AuthContext';
+import { NutritionProvider } from '../../src/context/NutritionContext';
 import { ScanResultSheet } from '../../src/components/scanner/ScanResultSheet';
 import { AUTH_TOKEN_STORAGE_KEY } from '../../src/services/httpClient';
 import { USER_STORAGE_KEY } from '../../src/services/authService';
@@ -96,5 +100,47 @@ describe('P5: Scanner Auth Gate & 30-Class Vision / Allergy Integration', () => 
     );
 
     expect(screen.getByTestId('scan-clinical-warning-banner')).toBeTruthy();
+  });
+
+  test('prevents duplicate AI scans when user rapidly taps shutter button multiple times', async () => {
+    const segmentSpy = jest
+      .spyOn(visionService, 'segmentImage')
+      .mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => resolve({ status: 'SUCCESS', items: [] }), 15);
+          })
+      );
+    const analyzeSpy = jest
+      .spyOn(nutritionService, 'multiVolumetricAnalyze')
+      .mockResolvedValue({
+        totalCaloriesKcal: 250,
+        totalEstimatedWeightGrams: 200,
+        totalEffectiveVolumeCm3: 200,
+        totalProteinGrams: 20,
+        totalCarbGrams: 15,
+        totalFatGrams: 8,
+        components: [],
+      });
+
+    await render(
+      <AuthProvider>
+        <NutritionProvider>
+          <ScannerScreen onClose={jest.fn()} onScanComplete={jest.fn()} />
+        </NutritionProvider>
+      </AuthProvider>
+    );
+
+    const shutterBtn = await screen.findByTestId('scanner-btn-shutter');
+
+    // First tap triggers exactly one scan; subsequent rapid taps within cooldown are ignored
+    for (let i = 0; i < 5; i += 1) {
+      await fireEvent.press(shutterBtn);
+    }
+
+    expect(segmentSpy).toHaveBeenCalledTimes(1);
+
+    segmentSpy.mockRestore();
+    analyzeSpy.mockRestore();
   });
 });

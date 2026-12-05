@@ -151,6 +151,9 @@ export const scannerStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  shutterInnerBtnDisabled: {
+    opacity: 0.55,
+  },
   sideActionBtn: {
     width: 48,
     height: 48,
@@ -158,6 +161,9 @@ export const scannerStyles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  sideActionBtnDisabled: {
+    opacity: 0.45,
   },
 
   // Slide-up Result Sheet
