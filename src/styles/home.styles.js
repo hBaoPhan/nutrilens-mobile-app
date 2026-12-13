@@ -343,39 +343,47 @@ export const homeStyles = StyleSheet.create({
   waterHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
     marginBottom: SPACING.sm,
   },
-  waterTitleRow: {
+  waterHeaderContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+  waterTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'space-between',
+    gap: 8,
   },
   waterIconBadge: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: RADIUS.full,
     backgroundColor: COLORS.waterBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   waterIconEmoji: {
-    fontSize: 19,
+    fontSize: 20,
   },
   waterTitle: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 15,
     fontWeight: '700',
     color: COLORS.text,
   },
   waterSubtitle: {
-    fontSize: 11,
+    fontSize: 12,
     color: COLORS.textMuted,
-    marginTop: 1,
+    marginTop: 3,
   },
   waterAmount: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     color: COLORS.waterDark,
+    textAlign: 'right',
+    flexShrink: 0,
   },
   waterTrack: {
     width: '100%',

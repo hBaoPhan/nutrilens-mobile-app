@@ -15,21 +15,23 @@ export function WaterIntakeCard({
   return (
     <View style={homeStyles.waterCard} testID="water-intake-card">
       <View style={homeStyles.waterHeader}>
-        <View style={homeStyles.waterTitleRow}>
-          <View style={homeStyles.waterIconBadge}>
-            <Text style={homeStyles.waterIconEmoji}>💧</Text>
-          </View>
-          <View>
-            <Text style={homeStyles.waterTitle}>Lượng Nước Hôm Nay</Text>
-            <Text style={homeStyles.waterSubtitle}>
-              {glassesCount} ly (250ml) • {percent}% mục tiêu
-            </Text>
-          </View>
+        <View style={homeStyles.waterIconBadge}>
+          <Text style={homeStyles.waterIconEmoji}>💧</Text>
         </View>
 
-        <Text testID="water-amount-text" style={homeStyles.waterAmount}>
-          {waterMl.toLocaleString()} / {safeGoal.toLocaleString()} ml
-        </Text>
+        <View style={homeStyles.waterHeaderContent}>
+          <View style={homeStyles.waterTopRow}>
+            <Text style={homeStyles.waterTitle} numberOfLines={1}>
+              Lượng Nước Hôm Nay
+            </Text>
+            <Text testID="water-amount-text" style={homeStyles.waterAmount}>
+              {waterMl.toLocaleString()} / {safeGoal.toLocaleString()} ml
+            </Text>
+          </View>
+          <Text testID="water-subtitle-text" style={homeStyles.waterSubtitle}>
+            {glassesCount} ly (250ml) • {percent}% mục tiêu
+          </Text>
+        </View>
       </View>
 
       <View style={homeStyles.waterTrack}>

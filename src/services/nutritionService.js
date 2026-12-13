@@ -78,6 +78,7 @@ export const nutritionService = {
       return await httpClient.get(API_ENDPOINTS.RECOMMENDATIONS_NEXT_MEAL, {
         query: username ? { username } : null,
         auth: true,
+        timeoutMs: 25000,
       });
     } catch (e) {
       console.warn('[NutriLens] Backend recommendations fetch failed:', e.message);

@@ -32,9 +32,7 @@ export function HomeScreen({ onNavigateTab }) {
     currentTip,
     shuffleNextTip,
     recommendation,
-    refreshMealLogs,
-    refreshRecommendation,
-    refreshWaterIntake,
+    refreshDashboardAll,
     setSelectedMealFilter,
     isLoading,
   } = useNutrition();
@@ -45,11 +43,7 @@ export function HomeScreen({ onNavigateTab }) {
   );
 
   const handleRefresh = async () => {
-    await Promise.all([
-      refreshMealLogs(),
-      refreshRecommendation(),
-      refreshWaterIntake(),
-    ]);
+    await refreshDashboardAll({ forceRefresh: true });
   };
 
   const handleSelectQuickMeal = (mealType) => {

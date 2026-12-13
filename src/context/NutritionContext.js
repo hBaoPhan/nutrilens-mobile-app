@@ -7,6 +7,7 @@ import React, {
   useCallback,
   useRef,
 } from 'react';
+import { AppState } from 'react-native';
 import { nutritionService } from '../services/nutritionService';
 import { waterService } from '../services/waterService';
 import { useAuth } from './AuthContext';
@@ -16,6 +17,19 @@ import {
 } from '../utils/biometricsCalculator';
 import { FOODS_DATABASE } from '../constants/foodsData';
 import { NUTRITION_TIPS } from '../constants/tipsData';
+
+export const DASHBOARD_AUTO_REFRESH_MS = 5 * 60 * 1000;
+
+function isValidRecommendationPayload(rec) {
+  if (!rec || typeof rec !== 'object') return false;
+  return Boolean(
+    rec.recommendedDish ||
+      rec.aiAdvice ||
+      rec.aiReasoningSummary ||
+      (Array.isArray(rec.candidateDishes) && rec.candidateDishes.length > 0) ||
+      (Array.isArray(rec.recommendedDishes) && rec.recommendedDishes.length > 0)
+  );
+}
 
 const NutritionContext = createContext(null);
 
@@ -37,6 +51,8 @@ export function NutritionProvider({ children }) {
   // Water Intake State with sequence guard (mirrors Unity waterSyncRequestSeq)
   const [waterMl, setWaterMl] = useState(0);
   const waterSyncSeqRef = useRef(0);
+  const recommendationInFlightRef = useRef(false);
+  const lastDashboardSyncAtRef = useRef(0);
 
   const waterGoalMl = useMemo(
     () => (isAuthenticated ? calculateDailyWaterGoalMl(user.weightKg, user.activityLevel) : 0),
@@ -90,16 +106,27 @@ export function NutritionProvider({ children }) {
     }
   }, [isAuthenticated, user.username]);
 
-  const refreshRecommendation = useCallback(async () => {
-    try {
-      const rec = await nutritionService.fetchRecommendation(
-        isAuthenticated ? user.username : null
-      );
-      if (rec) setRecommendation(rec);
-    } catch (e) {
-      console.warn('[NutriLens] Failed to refresh recommendation:', e);
-    }
-  }, [isAuthenticated, user.username]);
+  const refreshRecommendation = useCallback(
+    async ({ forceRefresh = false } = {}) => {
+      if (!forceRefresh && recommendationInFlightRef.current) {
+        return;
+      }
+      recommendationInFlightRef.current = true;
+      try {
+        const rec = await nutritionService.fetchRecommendation(
+          isAuthenticated ? user.username : null
+        );
+        if (isValidRecommendationPayload(rec)) {
+          setRecommendation(rec);
+        }
+      } catch (e) {
+        console.warn('[NutriLens] Failed to refresh recommendation:', e);
+      } finally {
+        recommendationInFlightRef.current = false;
+      }
+    },
+    [isAuthenticated, user.username]
+  );
 
   const refreshWaterIntake = useCallback(async () => {
     const userKey = isAuthenticated ? user.username : 'guest';
@@ -119,11 +146,48 @@ export function NutritionProvider({ children }) {
     }
   }, [isAuthenticated, user.username, waterGoalMl]);
 
+  const refreshDashboardAll = useCallback(
+    async ({ forceRefresh = false } = {}) => {
+      lastDashboardSyncAtRef.current = Date.now();
+      await Promise.all([
+        refreshMealLogs(),
+        refreshRecommendation({ forceRefresh }),
+        refreshWaterIntake(),
+      ]);
+    },
+    [refreshMealLogs, refreshRecommendation, refreshWaterIntake]
+  );
+
   useEffect(() => {
-    refreshMealLogs();
-    refreshRecommendation();
-    refreshWaterIntake();
-  }, [refreshMealLogs, refreshRecommendation, refreshWaterIntake]);
+    refreshDashboardAll({ forceRefresh: false });
+  }, [refreshDashboardAll]);
+
+  // Periodic 5-minute dashboard auto-refresh & foreground AppState resume sync (mirrors Unity 3edf340 & 9d5f3b2)
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+
+    const timer = setInterval(() => {
+      refreshDashboardAll({ forceRefresh: false });
+    }, DASHBOARD_AUTO_REFRESH_MS);
+
+    const subscription = AppState?.addEventListener
+      ? AppState.addEventListener('change', (nextState) => {
+          if (
+            nextState === 'active' &&
+            Date.now() - lastDashboardSyncAtRef.current >= DASHBOARD_AUTO_REFRESH_MS
+          ) {
+            refreshDashboardAll({ forceRefresh: false });
+          }
+        })
+      : null;
+
+    return () => {
+      clearInterval(timer);
+      if (subscription && typeof subscription.remove === 'function') {
+        subscription.remove();
+      }
+    };
+  }, [isAuthenticated, refreshDashboardAll]);
 
   const addWaterIntake = useCallback(
     async (deltaMl) => {
@@ -305,7 +369,7 @@ export function NutritionProvider({ children }) {
 
       const saved = await nutritionService.createMealLog(payload);
       await refreshMealLogs();
-      await refreshRecommendation();
+      await refreshRecommendation({ forceRefresh: true });
       return saved;
     },
     [user.userId, user.username, refreshMealLogs, refreshRecommendation]
@@ -315,7 +379,7 @@ export function NutritionProvider({ children }) {
     async (id, updates) => {
       const updated = await nutritionService.updateMealLog(id, updates);
       await refreshMealLogs();
-      await refreshRecommendation();
+      await refreshRecommendation({ forceRefresh: true });
       return updated;
     },
     [refreshMealLogs, refreshRecommendation]
@@ -325,7 +389,7 @@ export function NutritionProvider({ children }) {
     async (id) => {
       await nutritionService.deleteMealLog(id);
       setAllMealLogs((prev) => prev.filter((item) => item.id !== id));
-      await refreshRecommendation();
+      await refreshRecommendation({ forceRefresh: true });
     },
     [refreshRecommendation]
   );
@@ -354,6 +418,7 @@ export function NutritionProvider({ children }) {
         isLoading,
         refreshMealLogs,
         refreshRecommendation,
+        refreshDashboardAll,
         addMealLog,
         editMealLog,
         removeMealLog,
