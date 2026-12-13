@@ -15,10 +15,11 @@ import { useChatbot } from '../../context/ChatbotContext';
 import { chatbotStyles } from '../../styles/chatbot.styles';
 import { COLORS } from '../../styles/theme';
 
-const QUICK_PROMPTS = [
-  'Hôm nay tôi còn ăn được bao nhiêu kcal?',
-  'Gợi ý bữa tối ít béo giàu đạm',
-  'Món nào cần tránh theo hồ sơ sức khỏe của tôi?',
+export const QUICK_PROMPTS = [
+  'Hôm nay tôi đã nạp bao nhiêu calo?',
+  'Gợi ý bữa tối lành mạnh',
+  'Lên lịch tập gym giảm mỡ tuần này',
+  'Món nào cần tránh theo hồ sơ sức khỏe?',
 ];
 
 export function ChatbotDrawer() {
@@ -62,7 +63,7 @@ export function ChatbotDrawer() {
               <View style={chatbotStyles.drawerAvatar}>
                 <Ionicons name="sparkles" size={20} color={COLORS.textWhite} />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={chatbotStyles.drawerTitleCol}>
                 <Text style={chatbotStyles.drawerTitle}>Trợ Lý Dinh Dưỡng AI</Text>
                 <Text testID="chatbot-status-text" style={chatbotStyles.drawerStatus}>
                   {isLoading ? '● Đang phân tích lâm sàng...' : '● Trực tuyến • RAG Clinical'}
@@ -151,9 +152,15 @@ export function ChatbotDrawer() {
             })}
           </ScrollView>
 
-          {/* Quick Prompt Chips */}
+          {/* Auto-sized Horizontally Scrollable Quick Prompt Chips (Unity 7094efb + e49d04a) */}
           <View style={chatbotStyles.quickPromptsBar}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView
+              testID="chatbot-quick-prompts-scroll"
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={chatbotStyles.quickPromptsContent}
+            >
               {QUICK_PROMPTS.map((prompt, idx) => (
                 <TouchableOpacity
                   key={idx}
@@ -161,6 +168,7 @@ export function ChatbotDrawer() {
                   style={chatbotStyles.quickPromptChip}
                   onPress={() => sendQuery(prompt)}
                   disabled={isLoading}
+                  activeOpacity={0.75}
                 >
                   <Text style={chatbotStyles.quickPromptText}>{prompt}</Text>
                 </TouchableOpacity>
@@ -173,7 +181,7 @@ export function ChatbotDrawer() {
             <TextInput
               testID="chatbot-input"
               style={chatbotStyles.textInput}
-              placeholder="Hỏi về calo, thực đơn, bệnh lý..."
+              placeholder="Hỏi về calo, thực đơn, tập gym, bệnh lý..."
               placeholderTextColor={COLORS.textLight}
               value={draft}
               onChangeText={setDraft}
