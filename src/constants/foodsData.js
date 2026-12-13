@@ -3,7 +3,7 @@ export const CANONICAL_FITNESS_GOALS = ['LOSE_WEIGHT', 'MAINTAIN', 'GAIN_WEIGHT'
 
 export const FOODS_DATABASE = [
   // ==============================================================================
-  // TIER 1: 14 VIETNAMESE COMPOSITE DISHES
+  // TIER 1: 14 VIETNAMESE COMPOSITE DISHES (Synced with Flyway V6 calibration)
   // ==============================================================================
   {
     id: '1',
@@ -19,6 +19,9 @@ export const FOODS_DATABASE = [
     fatG: 9,
     emoji: '🥞',
     density: 0.95,
+    iconType: 'salad',
+    iconBgColor: '#FFF0E6',
+    iconColor: '#EA580C',
   },
   {
     id: '2',
@@ -34,6 +37,9 @@ export const FOODS_DATABASE = [
     fatG: 13,
     emoji: '🥟',
     density: 1.05,
+    iconType: 'vegetable',
+    iconBgColor: '#ECFDF5',
+    iconColor: '#059669',
   },
   {
     id: '3',
@@ -49,6 +55,9 @@ export const FOODS_DATABASE = [
     fatG: 14,
     emoji: '🥖',
     density: 0.55,
+    iconType: 'bread',
+    iconBgColor: '#FEF9C3',
+    iconColor: '#CA8A04',
   },
   {
     id: '4',
@@ -58,12 +67,15 @@ export const FOODS_DATABASE = [
     foodType: 'COMPOSITE_DISH',
     kcal: 540,
     weightG: 450,
-    volumeCm3: 409,
+    volumeCm3: 441,
     proteinG: 34,
     carbsG: 62,
     fatG: 16,
     emoji: '🍜',
-    density: 1.1,
+    density: 1.02,
+    iconType: 'noodle',
+    iconBgColor: '#FFEBE6',
+    iconColor: '#DC2626',
   },
   {
     id: '5',
@@ -79,6 +91,9 @@ export const FOODS_DATABASE = [
     fatG: 18,
     emoji: '🍜',
     density: 1.08,
+    iconType: 'noodle',
+    iconBgColor: '#FFF7ED',
+    iconColor: '#C2410C',
   },
   {
     id: '6',
@@ -94,6 +109,9 @@ export const FOODS_DATABASE = [
     fatG: 22,
     emoji: '🍱',
     density: 0.9,
+    iconType: 'salad',
+    iconBgColor: '#F1F5F9',
+    iconColor: '#475569',
   },
   {
     id: '7',
@@ -109,6 +127,9 @@ export const FOODS_DATABASE = [
     fatG: 16,
     emoji: '🥗',
     density: 0.95,
+    iconType: 'noodle',
+    iconBgColor: '#ECFDF5',
+    iconColor: '#059669',
   },
   {
     id: '8',
@@ -124,6 +145,9 @@ export const FOODS_DATABASE = [
     fatG: 11,
     emoji: '🥣',
     density: 1.02,
+    iconType: 'soup',
+    iconBgColor: '#EBF5FF',
+    iconColor: '#1D4ED8',
   },
   {
     id: '9',
@@ -139,6 +163,9 @@ export const FOODS_DATABASE = [
     fatG: 3,
     emoji: '🌾',
     density: 0.9,
+    iconType: 'grain',
+    iconBgColor: '#ECFDF5',
+    iconColor: '#059669',
   },
   {
     id: '10',
@@ -154,6 +181,9 @@ export const FOODS_DATABASE = [
     fatG: 24,
     emoji: '🍛',
     density: 1.08,
+    iconType: 'rice',
+    iconBgColor: '#FFEBE6',
+    iconColor: '#C2410C',
   },
   {
     id: '11',
@@ -169,6 +199,9 @@ export const FOODS_DATABASE = [
     fatG: 22,
     emoji: '🍳',
     density: 1.05,
+    iconType: 'rice',
+    iconBgColor: '#FFF0E6',
+    iconColor: '#EA580C',
   },
   {
     id: '12',
@@ -178,12 +211,15 @@ export const FOODS_DATABASE = [
     foodType: 'COMPOSITE_DISH',
     kcal: 520,
     weightG: 450,
-    volumeCm3: 400,
+    volumeCm3: 441,
     proteinG: 32,
     carbsG: 58,
     fatG: 16,
     emoji: '🍜',
-    density: 1.12,
+    density: 1.02,
+    iconType: 'noodle',
+    iconBgColor: '#EBF5FF',
+    iconColor: '#1D4ED8',
   },
   {
     id: '13',
@@ -199,6 +235,9 @@ export const FOODS_DATABASE = [
     fatG: 6,
     emoji: '🌯',
     density: 0.85,
+    iconType: 'salad',
+    iconBgColor: '#ECFDF5',
+    iconColor: '#059669',
   },
   {
     id: '14',
@@ -214,10 +253,13 @@ export const FOODS_DATABASE = [
     fatG: 16,
     emoji: '🍚',
     density: 1.15,
+    iconType: 'grain',
+    iconBgColor: '#FEF9C3',
+    iconColor: '#CA8A04',
   },
 
   // ==============================================================================
-  // TIER 2: 10 ATOMIC INGREDIENTS
+  // TIER 2: 10 ATOMIC INGREDIENTS (Synced with Flyway V6 calibration)
   // ==============================================================================
   {
     id: '15',
@@ -233,6 +275,9 @@ export const FOODS_DATABASE = [
     fatG: 5.5,
     emoji: '🥚',
     density: 1.03,
+    iconType: 'egg',
+    iconBgColor: '#FEF9C3',
+    iconColor: '#D97706',
   },
   {
     id: '16',
@@ -242,12 +287,15 @@ export const FOODS_DATABASE = [
     foodType: 'ATOMIC_INGREDIENT',
     kcal: 41,
     weightG: 100,
-    volumeCm3: 120,
+    volumeCm3: 100,
     proteinG: 0.9,
     carbsG: 9.6,
     fatG: 0.2,
     emoji: '🥕',
-    density: 0.83,
+    density: 1.0,
+    iconType: 'carrot',
+    iconBgColor: '#FFF0E6',
+    iconColor: '#EA580C',
   },
   {
     id: '17',
@@ -263,6 +311,9 @@ export const FOODS_DATABASE = [
     fatG: 5.4,
     emoji: '🍗',
     density: 0.98,
+    iconType: 'meat',
+    iconBgColor: '#EBF5FF',
+    iconColor: '#0284C7',
   },
   {
     id: '18',
@@ -278,6 +329,9 @@ export const FOODS_DATABASE = [
     fatG: 0.6,
     emoji: '🥦',
     density: 0.52,
+    iconType: 'vegetable',
+    iconBgColor: '#ECFDF5',
+    iconColor: '#059669',
   },
   {
     id: '19',
@@ -287,12 +341,15 @@ export const FOODS_DATABASE = [
     foodType: 'ATOMIC_INGREDIENT',
     kcal: 15,
     weightG: 100,
-    volumeCm3: 147,
+    volumeCm3: 105,
     proteinG: 0.7,
     carbsG: 3.6,
     fatG: 0.1,
     emoji: '🥒',
-    density: 0.68,
+    density: 0.95,
+    iconType: 'vegetable',
+    iconBgColor: '#ECFDF5',
+    iconColor: '#059669',
   },
   {
     id: '20',
@@ -308,6 +365,9 @@ export const FOODS_DATABASE = [
     fatG: 0.15,
     emoji: '🍠',
     density: 0.95,
+    iconType: 'vegetable',
+    iconBgColor: '#FFF7ED',
+    iconColor: '#D97706',
   },
   {
     id: '21',
@@ -323,6 +383,9 @@ export const FOODS_DATABASE = [
     fatG: 7.2,
     emoji: '🧈',
     density: 0.96,
+    iconType: 'salad',
+    iconBgColor: '#F1F5F9',
+    iconColor: '#64748B',
   },
   {
     id: '22',
@@ -338,6 +401,9 @@ export const FOODS_DATABASE = [
     fatG: 0.3,
     emoji: '🦐',
     density: 1.02,
+    iconType: 'seafood',
+    iconBgColor: '#FEE2E2',
+    iconColor: '#DC2626',
   },
   {
     id: '23',
@@ -353,6 +419,9 @@ export const FOODS_DATABASE = [
     fatG: 0.45,
     emoji: '🍚',
     density: 0.75,
+    iconType: 'grain',
+    iconBgColor: '#F1F5F9',
+    iconColor: '#475569',
   },
   {
     id: '24',
@@ -368,10 +437,13 @@ export const FOODS_DATABASE = [
     fatG: 14.0,
     emoji: '🥩',
     density: 1.05,
+    iconType: 'meat',
+    iconBgColor: '#FEE2E2',
+    iconColor: '#B91C1C',
   },
 
   // ==============================================================================
-  // TIER 3: 6 HEALTHY FRUITS & YOGURT (30-Class Model Parity with Unity)
+  // TIER 3: 6 HEALTHY FRUITS & YOGURT (Synced with Flyway V6 calibration)
   // ==============================================================================
   {
     id: '25',
@@ -387,6 +459,9 @@ export const FOODS_DATABASE = [
     fatG: 0.15,
     emoji: '🍊',
     density: 0.94,
+    iconType: 'citrus',
+    iconBgColor: '#FFF5EB',
+    iconColor: '#EA580C',
   },
   {
     id: '26',
@@ -402,6 +477,9 @@ export const FOODS_DATABASE = [
     fatG: 0.4,
     emoji: '🍌',
     density: 0.95,
+    iconType: 'banana',
+    iconBgColor: '#FEF9C3',
+    iconColor: '#CA8A04',
   },
   {
     id: '27',
@@ -417,6 +495,9 @@ export const FOODS_DATABASE = [
     fatG: 0.3,
     emoji: '🍎',
     density: 0.85,
+    iconType: 'apple',
+    iconBgColor: '#FEE2E2',
+    iconColor: '#DC2626',
   },
   {
     id: '28',
@@ -426,12 +507,15 @@ export const FOODS_DATABASE = [
     foodType: 'ATOMIC_INGREDIENT',
     kcal: 354,
     weightG: 100,
-    volumeCm3: 102,
+    volumeCm3: 143,
     proteinG: 3.3,
     carbsG: 15.2,
     fatG: 33.5,
     emoji: '🥥',
-    density: 0.98,
+    density: 0.7,
+    iconType: 'coconut',
+    iconBgColor: '#F5F5F4',
+    iconColor: '#78716C',
   },
   {
     id: '29',
@@ -447,6 +531,9 @@ export const FOODS_DATABASE = [
     fatG: 3.3,
     emoji: '🥛',
     density: 1.03,
+    iconType: 'dairy',
+    iconBgColor: '#EBF5FF',
+    iconColor: '#0284C7',
   },
   {
     id: '30',
@@ -462,6 +549,9 @@ export const FOODS_DATABASE = [
     fatG: 0.5,
     emoji: '🍉',
     density: 0.96,
+    iconType: 'watermelon',
+    iconBgColor: '#FFE4E6',
+    iconColor: '#E11D48',
   },
 ];
 

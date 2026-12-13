@@ -303,22 +303,31 @@ export const homeStyles = StyleSheet.create({
   recommendDishEmoji: {
     fontSize: 32,
   },
+  recommendDishInfo: {
+    flex: 1,
+  },
   recommendDishTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.text,
   },
   recommendDishSub: {
-    fontSize: 12,
-    color: COLORS.textMuted,
-    marginTop: 2,
+    fontSize: 13,
+    color: COLORS.primaryDark,
+    fontWeight: '600',
+    marginTop: 3,
+  },
+  recommendRationaleBox: {
+    backgroundColor: COLORS.cardMuted,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+    marginTop: 4,
   },
   recommendRationale: {
-    fontSize: 12,
+    fontSize: 13,
     color: COLORS.textSecondary,
-    fontStyle: 'italic',
-    lineHeight: 18,
-    marginTop: 6,
+    lineHeight: 20,
   },
 
   // Water Intake Tracker Card (Ocean Sky Blue #0EA5E9)

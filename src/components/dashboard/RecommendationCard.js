@@ -1,51 +1,62 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { normalizeMealRecommendation } from '../../utils/recommendationNormalizer';
+import { FoodIconBadge } from '../common/FoodIconBadge';
 import { homeStyles } from '../../styles/home.styles';
-import { COLORS } from '../../styles/theme';
 
 export function RecommendationCard({ recommendation, onSelectDish }) {
-  if (!recommendation) return null;
+  const normalized = useMemo(
+    () => normalizeMealRecommendation(recommendation),
+    [recommendation]
+  );
 
-  const dish =
-    recommendation.recommendedDishes && recommendation.recommendedDishes.length > 0
-      ? recommendation.recommendedDishes[0]
-      : null;
+  if (!normalized) return null;
+
+  const dish = normalized.topDish;
 
   return (
-    <View style={homeStyles.recommendCard}>
+    <View style={homeStyles.recommendCard} testID="recommendation-card">
       <View style={homeStyles.recommendHeader}>
         <View style={homeStyles.recommendAiBadge}>
           <Text style={homeStyles.recommendAiText}>✨ Gợi Ý Thông Minh</Text>
         </View>
-        <Text style={homeStyles.recommendMealBadge}>
-          {recommendation.targetMealType || 'Bữa Ăn Tiếp Theo'} •{' '}
-          {recommendation.targetMealKcal || 500} kcal
+        <Text testID="recommendation-meal-badge" style={homeStyles.recommendMealBadge}>
+          {normalized.targetMealType} • {normalized.targetMealKcal} kcal
         </Text>
       </View>
 
-      {dish && (
+      {dish ? (
         <TouchableOpacity
+          testID="recommendation-dish-row"
           style={homeStyles.recommendDishRow}
           onPress={() => onSelectDish && onSelectDish(dish)}
-          activeOpacity={0.7}
+          activeOpacity={0.75}
         >
-          <Text style={homeStyles.recommendDishEmoji}>{dish.emoji || '🍲'}</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={homeStyles.recommendDishTitle}>
-              {dish.displayName || dish.foodCode}
+          <FoodIconBadge
+            testID="recommendation-food-icon"
+            iconType={dish.iconType}
+            bgColor={dish.iconBgColor}
+            iconColor={dish.iconColor}
+            size={44}
+          />
+          <View style={homeStyles.recommendDishInfo}>
+            <Text testID="recommendation-dish-title" style={homeStyles.recommendDishTitle}>
+              {dish.displayName}
             </Text>
-            <Text style={homeStyles.recommendDishSub}>
-              {dish.estimatedKcal || dish.kcal} kcal • {dish.proteinG || 0}g Đạm •{' '}
-              {dish.suggestedWeightG || 250}g
+            <Text testID="recommendation-dish-sub" style={homeStyles.recommendDishSub}>
+              {dish.suggestedWeightG}g • {dish.estimatedKcal} kcal • Đạm: {dish.proteinG}g | Carb:{' '}
+              {dish.carbG}g | Béo: {dish.fatG}g
             </Text>
           </View>
         </TouchableOpacity>
-      )}
+      ) : null}
 
-      {recommendation.aiReasoningSummary ? (
-        <Text style={homeStyles.recommendRationale}>
-          "{recommendation.aiReasoningSummary}"
-        </Text>
+      {normalized.aiReasoningSummary ? (
+        <View style={homeStyles.recommendRationaleBox}>
+          <Text testID="recommendation-rationale" style={homeStyles.recommendRationale}>
+            {normalized.aiReasoningSummary}
+          </Text>
+        </View>
       ) : null}
     </View>
   );
