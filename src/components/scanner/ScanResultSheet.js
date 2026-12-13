@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { evaluateClinicalFoodWarnings } from '../../utils/clinicalHealth';
+import { summarizeScanResult } from '../../utils/scannerResultFormatter';
+import { FoodIconBadge } from '../common/FoodIconBadge';
 import { scannerStyles } from '../../styles/scanner.styles';
 
 const PORTION_OPTIONS = [0.5, 0.75, 1.0, 1.5, 2.0];
@@ -28,6 +30,11 @@ export function ScanResultSheet({
   });
 
   const components = analysisResult?.components || [];
+
+  const scanSummary = useMemo(
+    () => summarizeScanResult(analysisResult),
+    [analysisResult]
+  );
 
   const clinicalAlerts = useMemo(() => {
     const codes = components.map((c) => c.foodCode).filter(Boolean);
@@ -83,21 +90,47 @@ export function ScanResultSheet({
   };
 
   return (
-    <View style={scannerStyles.sheetContainer} testID="scan-result-sheet">
+    <View
+      style={scannerStyles.sheetContainer}
+      testID="scan-result-sheet"
+      onStartShouldSetResponder={() => true}
+    >
       <View style={scannerStyles.sheetDragHandle} />
 
       <View style={scannerStyles.sheetHeader}>
-        <Text style={scannerStyles.sheetTitle}>
-          Kết Quả Phân Tích ({components.length} món)
-        </Text>
-        <View style={scannerStyles.confidenceBadge}>
-          <Text style={scannerStyles.confidenceText}>
-            Độ chuẩn xác {confidencePercent}%
+        <View style={scannerStyles.sheetHeaderTitleCol}>
+          <Text
+            testID="scan-sheet-title"
+            style={scannerStyles.sheetTitle}
+            numberOfLines={2}
+          >
+            {scanSummary.title}
           </Text>
+          <View style={scannerStyles.sheetMetaBadgesRow}>
+            {scanSummary.foodTypeBadgeLabel ? (
+              <View
+                testID="scan-food-type-badge"
+                style={scannerStyles.foodTypeBadge}
+              >
+                <Text style={scannerStyles.foodTypeBadgeText}>
+                  {scanSummary.foodTypeBadgeLabel}
+                </Text>
+              </View>
+            ) : null}
+            <View style={scannerStyles.confidenceBadge}>
+              <Text style={scannerStyles.confidenceText}>
+                Độ chuẩn xác {confidencePercent}%
+              </Text>
+            </View>
+          </View>
         </View>
       </View>
 
-      <ScrollView style={{ maxHeight: 330 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={scannerStyles.sheetScrollArea}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+      >
         {/* Clinical Allergy / Condition Warning Banner */}
         {clinicalAlerts.warnings.length > 0 && (
           <View
@@ -147,28 +180,55 @@ export function ScanResultSheet({
           </View>
         </View>
 
-        {/* Components Breakdown */}
-        {components.map((c, i) => (
-          <View key={i} style={scannerStyles.compItemRow}>
-            <View style={scannerStyles.compLeft}>
-              <Text style={scannerStyles.compEmoji}>{c.emoji || '🍲'}</Text>
-              <View>
-                <Text style={scannerStyles.compTitle}>{c.displayName}</Text>
-                <Text style={scannerStyles.compSub}>
-                  {Math.round((c.estimatedWeightGrams || 100) * portion)}g •{' '}
-                  {Math.round((c.proteinGrams || 5) * portion)}g Đạm •{' '}
-                  {Math.round((c.carbGrams || 15) * portion)}g Carb
-                </Text>
+        {/* Grouped Vertical Stacked Components Breakdown (Unity c867d5a) */}
+        <View style={scannerStyles.groupedListContainer}>
+          {scanSummary.groupedComponents.map((c) => {
+            const itemWeight = Math.round((c.estimatedWeightGrams || 100) * portion);
+            const itemKcal = Math.round((c.caloriesKcal || 100) * portion);
+            const itemP = Math.round((c.proteinGrams || 5) * portion);
+            const itemC = Math.round((c.carbGrams || 15) * portion);
+            const itemF = Math.round((c.fatGrams || 5) * portion);
+
+            return (
+              <View
+                key={c.foodCode}
+                testID={`scan-grouped-item-${c.foodCode}`}
+                style={scannerStyles.compItemRow}
+              >
+                <View style={scannerStyles.compLeft}>
+                  <FoodIconBadge
+                    iconType={c.iconType}
+                    iconBgColor={c.iconBgColor}
+                    iconColor={c.iconColor}
+                    emoji={c.emoji}
+                    size={38}
+                  />
+                  <View style={scannerStyles.compInfoCol}>
+                    <View style={scannerStyles.compNameRow}>
+                      <Text style={scannerStyles.compTitle} numberOfLines={1}>
+                        {c.displayName}
+                      </Text>
+                      {c.count > 1 ? (
+                        <View style={scannerStyles.compCountPill}>
+                          <Text style={scannerStyles.compCountPillText}>
+                            x{c.count}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={scannerStyles.compSub}>
+                      {itemWeight}g • Đạm {itemP}g | Carb {itemC}g | Béo {itemF}g
+                    </Text>
+                  </View>
+                </View>
+                <Text style={scannerStyles.compKcalText}>{itemKcal} kcal</Text>
               </View>
-            </View>
-            <Text style={scannerStyles.compKcalText}>
-              {Math.round((c.caloriesKcal || 100) * portion)} kcal
-            </Text>
-          </View>
-        ))}
+            );
+          })}
+        </View>
 
         {/* Portion Selector */}
-        <Text style={[scannerStyles.sheetTitle, { fontSize: 13, marginTop: 10 }]}>
+        <Text style={scannerStyles.sheetSubHeading}>
           Khẩu phần: {Math.round(portion * 100)}%
         </Text>
         <View style={scannerStyles.mealSelectorRow}>
@@ -199,9 +259,7 @@ export function ScanResultSheet({
         </View>
 
         {/* Meal Type Selection */}
-        <Text style={[scannerStyles.sheetTitle, { fontSize: 13, marginTop: 8 }]}>
-          Ghi nhận vào bữa:
-        </Text>
+        <Text style={scannerStyles.sheetSubHeading}>Ghi nhận vào bữa:</Text>
         <View style={scannerStyles.mealSelectorRow}>
           {MEAL_TYPES.map((meal) => {
             const isActive = selectedMealType === meal.id;

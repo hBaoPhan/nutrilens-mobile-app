@@ -191,28 +191,62 @@ export const scannerStyles = StyleSheet.create({
   },
   sheetHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     marginBottom: SPACING.md,
   },
+  sheetHeaderTitleCol: {
+    flex: 1,
+  },
   sheetTitle: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
     color: COLORS.text,
+    lineHeight: 25,
+  },
+  sheetSubHeading: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: 10,
+  },
+  sheetMetaBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  foodTypeBadge: {
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADIUS.sm,
+  },
+  foodTypeBadgeText: {
+    color: '#0369A1',
+    fontSize: 12,
+    fontWeight: '700',
   },
   confidenceBadge: {
     backgroundColor: '#D1FAE5',
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: RADIUS.sm,
   },
   confidenceText: {
     color: '#065F46',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
+  sheetScrollArea: {
+    maxHeight: 350,
+  },
+  groupedListContainer: {
+    gap: 8,
+  },
 
-  // Component breakdown row in result sheet
+  // Component breakdown row in result sheet (full-width vertical stacked badges)
   compItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -220,31 +254,55 @@ export const scannerStyles = StyleSheet.create({
     backgroundColor: COLORS.cardMuted,
     padding: SPACING.md,
     borderRadius: RADIUS.lg,
-    marginBottom: 8,
+    gap: 10,
   },
   compLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     flex: 1,
+    minWidth: 0,
+  },
+  compInfoCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  compNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  compCountPill: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADIUS.sm,
+  },
+  compCountPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
   },
   compEmoji: {
     fontSize: 26,
   },
   compTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
     color: COLORS.text,
+    flexShrink: 1,
   },
   compSub: {
-    fontSize: 11,
+    fontSize: 12,
     color: COLORS.textMuted,
-    marginTop: 2,
+    marginTop: 3,
+    lineHeight: 17,
   },
   compKcalText: {
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.text,
+    flexShrink: 0,
   },
 
   // Total summary banner in sheet
