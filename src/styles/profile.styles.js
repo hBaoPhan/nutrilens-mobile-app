@@ -117,16 +117,16 @@ export const profileStyles = StyleSheet.create({
     ...SHADOWS.card,
   },
   formTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '800',
     color: COLORS.text,
     marginBottom: SPACING.md,
   },
   formSubtitle: {
-    fontSize: 12,
+    fontSize: 14,
     color: COLORS.textMuted,
     marginBottom: SPACING.md,
-    lineHeight: 17,
+    lineHeight: 20,
   },
   rowInputs: {
     flexDirection: 'row',

@@ -14,24 +14,24 @@ export const insightsStyles = StyleSheet.create({
     borderColor: '#D4E6F1',
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '800',
     color: COLORS.text,
   },
   headerSub: {
-    fontSize: 12,
+    fontSize: 14,
     color: COLORS.textMuted,
     marginTop: 2,
   },
   goalPill: {
     backgroundColor: COLORS.card,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: RADIUS.full,
     ...SHADOWS.card,
   },
   goalPillText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     color: COLORS.primaryDark,
   },
@@ -51,21 +51,21 @@ export const insightsStyles = StyleSheet.create({
     ...SHADOWS.card,
   },
   kpiLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: COLORS.textMuted,
     marginBottom: 4,
     textAlign: 'center',
   },
   kpiValue: {
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '900',
     color: COLORS.text,
   },
   kpiUnit: {
-    fontSize: 10,
+    fontSize: 12,
     color: COLORS.textLight,
-    marginTop: 1,
+    marginTop: 2,
   },
 
   // Bar Chart Card
@@ -77,7 +77,7 @@ export const insightsStyles = StyleSheet.create({
     ...SHADOWS.card,
   },
   chartTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: COLORS.text,
     marginBottom: SPACING.sm,
@@ -108,14 +108,95 @@ export const insightsStyles = StyleSheet.create({
     borderRadius: 4,
   },
   legendText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: COLORS.textMuted,
   },
 
+  // Weekly Trend & Advice Card (Unity 6ebfc83)
+  assessmentCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.xxl,
+    padding: SPACING.base,
+    marginBottom: SPACING.base,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+    ...SHADOWS.card,
+  },
+  assessmentHeading: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: SPACING.sm,
+  },
+  assessmentBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    marginBottom: SPACING.sm,
+  },
+  assessmentBadgeBalanced: {
+    backgroundColor: '#D1FAE5',
+  },
+  assessmentBadgeSurplus: {
+    backgroundColor: '#FFEDD5',
+  },
+  assessmentBadgeDeficit: {
+    backgroundColor: '#E0F2FE',
+  },
+  assessmentBadgeNeutral: {
+    backgroundColor: '#F1F5F9',
+  },
+  assessmentBadgeText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  assessmentBadgeTextBalanced: {
+    color: '#065F46',
+  },
+  assessmentBadgeTextSurplus: {
+    color: '#9A3412',
+  },
+  assessmentBadgeTextDeficit: {
+    color: '#0369A1',
+  },
+  assessmentBadgeTextNeutral: {
+    color: '#475569',
+  },
+  assessmentStats: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+    marginBottom: 6,
+    flexShrink: 1,
+  },
+  assessmentAdvice: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    lineHeight: 21,
+    marginBottom: SPACING.md,
+    flexShrink: 1,
+  },
+  assessmentCtaBtn: {
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.base,
+    alignItems: 'center',
+  },
+  assessmentCtaText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+  },
+
   // Daily Breakdown List
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '800',
     color: COLORS.text,
     marginBottom: SPACING.sm,
@@ -125,7 +206,7 @@ export const insightsStyles = StyleSheet.create({
     borderRadius: RADIUS.xl,
     paddingHorizontal: SPACING.base,
     paddingVertical: SPACING.md,
-    marginBottom: 8,
+    marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -139,10 +220,12 @@ export const insightsStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    flex: 1,
+    minWidth: 0,
   },
   dayBadge: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.cardMuted,
     alignItems: 'center',
@@ -152,7 +235,7 @@ export const insightsStyles = StyleSheet.create({
     backgroundColor: COLORS.primary,
   },
   dayBadgeName: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     color: COLORS.text,
   },
@@ -160,29 +243,29 @@ export const insightsStyles = StyleSheet.create({
     color: COLORS.textWhite,
   },
   dayBadgeDate: {
-    fontSize: 10,
+    fontSize: 11,
     color: COLORS.textMuted,
   },
   dayBadgeDateToday: {
     color: COLORS.primaryLight,
   },
   dayKcalText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: COLORS.text,
   },
   dayMealCount: {
-    fontSize: 11,
+    fontSize: 13,
     color: COLORS.textMuted,
     marginTop: 2,
   },
   deltaBadge: {
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: RADIUS.full,
   },
   deltaText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
 

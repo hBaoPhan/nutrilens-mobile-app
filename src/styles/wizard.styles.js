@@ -65,18 +65,18 @@ export const wizardStyles = StyleSheet.create({
     borderRadius: RADIUS.full,
   },
   stepTitle: {
-    fontSize: 19,
+    fontSize: 21,
     fontWeight: '800',
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: 4,
   },
   stepSubtitle: {
-    fontSize: 12,
+    fontSize: 14,
     color: COLORS.textMuted,
     textAlign: 'center',
     marginBottom: SPACING.lg,
-    lineHeight: 18,
+    lineHeight: 20,
   },
 
   // Gender Cards

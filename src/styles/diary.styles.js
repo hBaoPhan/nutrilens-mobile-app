@@ -132,14 +132,14 @@ export const diaryStyles = StyleSheet.create({
     flex: 1,
   },
   dishTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.text,
   },
   dishMetrics: {
-    fontSize: 12,
+    fontSize: 13,
     color: COLORS.textMuted,
-    marginTop: 1,
+    marginTop: 2,
   },
 
   // Summary Metrics inside Card

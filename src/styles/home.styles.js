@@ -245,15 +245,15 @@ export const homeStyles = StyleSheet.create({
     flex: 1,
   },
   tipTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     color: COLORS.text,
     marginBottom: 4,
   },
   tipDescription: {
-    fontSize: 12,
+    fontSize: 14,
     color: COLORS.textMuted,
-    lineHeight: 18,
+    lineHeight: 20,
   },
 
   // AI RAG Recommendation Card

@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import {
   computeWeeklyInsights,
+  getWeeklyAssessment,
   INSIGHT_DAY_STATUS,
 } from '../utils/insightsCalculator';
 import { commonStyles } from '../styles/common.styles';
@@ -57,6 +58,22 @@ export function InsightsScreen({ onNavigateTab }) {
       ),
     [allMealLogs, isAuthenticated, user.dailyCalorieGoal]
   );
+
+  const assessment = useMemo(() => getWeeklyAssessment(weekly), [weekly]);
+
+  const assessmentToneStyle = useMemo(() => {
+    if (assessment.tone === 'surplus') return insightsStyles.assessmentBadgeSurplus;
+    if (assessment.tone === 'deficit') return insightsStyles.assessmentBadgeDeficit;
+    if (assessment.tone === 'balanced') return insightsStyles.assessmentBadgeBalanced;
+    return insightsStyles.assessmentBadgeNeutral;
+  }, [assessment.tone]);
+
+  const assessmentToneTextStyle = useMemo(() => {
+    if (assessment.tone === 'surplus') return insightsStyles.assessmentBadgeTextSurplus;
+    if (assessment.tone === 'deficit') return insightsStyles.assessmentBadgeTextDeficit;
+    if (assessment.tone === 'balanced') return insightsStyles.assessmentBadgeTextBalanced;
+    return insightsStyles.assessmentBadgeTextNeutral;
+  }, [assessment.tone]);
 
   const handleSelectDay = (iso) => {
     setSelectedDate(iso);
@@ -210,6 +227,32 @@ export function InsightsScreen({ onNavigateTab }) {
                   </View>
                 ))}
               </View>
+            </View>
+
+            {/* Weekly Nutritional Trend & Advice Card (Unity 6ebfc83 / Insights.cs:338-358) */}
+            <View testID="insights-assessment-card" style={insightsStyles.assessmentCard}>
+              <Text style={insightsStyles.assessmentHeading}>
+                💡 Nhận Xét & Xu Hướng Dinh Dưỡng
+              </Text>
+              <View style={[insightsStyles.assessmentBadge, assessmentToneStyle]}>
+                <Text style={[insightsStyles.assessmentBadgeText, assessmentToneTextStyle]}>
+                  {assessment.title}
+                </Text>
+              </View>
+              <Text testID="insights-assessment-stats" style={insightsStyles.assessmentStats}>
+                {assessment.statsLine}
+              </Text>
+              <Text testID="insights-assessment-advice" style={insightsStyles.assessmentAdvice}>
+                {assessment.advice}
+              </Text>
+              <TouchableOpacity
+                testID="insights-btn-jump-diary"
+                style={insightsStyles.assessmentCtaBtn}
+                onPress={() => onNavigateTab && onNavigateTab('Diary')}
+                activeOpacity={0.8}
+              >
+                <Text style={insightsStyles.assessmentCtaText}>Xem Nhật Ký Bữa Ăn ➔</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Daily Breakdown Cards (Newest First) */}

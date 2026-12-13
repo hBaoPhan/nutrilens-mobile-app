@@ -82,16 +82,72 @@ export function computeWeeklyInsights(
   }
 
   const weeklyAverageKcal = daysLogged > 0 ? Math.round(weeklyTotalKcal / daysLogged) : 0;
+  const weeklyTargetTotalKcal = safeGoal * 7;
+  const loggedTargetTotalKcal = safeGoal * daysLogged;
+  const netWeeklyDelta =
+    daysLogged > 0 && safeGoal > 0 ? weeklyTotalKcal - loggedTargetTotalKcal : 0;
   const rangeLabel = `${days[0].dateDisplay} – ${days[days.length - 1].dateDisplay}`;
 
   return {
     days,
     dailyGoalKcal: safeGoal,
     weeklyTotalKcal,
+    weeklyTargetTotalKcal,
+    loggedTargetTotalKcal,
+    netWeeklyDelta,
     weeklyAverageKcal,
     daysLogged,
     daysOnTarget,
     maxBarKcal: Math.round(maxBarKcal * 1.1),
     rangeLabel,
+  };
+}
+
+/**
+ * Generates weekly nutritional trend assessment matching Unity Insights.cs:338-358.
+ */
+export function getWeeklyAssessment(weekly) {
+  if (!weekly || !weekly.daysLogged) {
+    return {
+      tone: 'neutral',
+      title: 'Chưa đủ dữ liệu tuần này',
+      statsLine: 'Chưa có bữa ăn nào được ghi nhận trong 7 ngày gần nhất.',
+      advice:
+        'Hãy quét bữa ăn đầu tiên bằng AR Scanner để nhận phân tích xu hướng dinh dưỡng cá nhân hóa.',
+    };
+  }
+
+  const delta = Math.round(weekly.netWeeklyDelta || 0);
+  const deltaSign = delta > 0 ? '+' : '';
+  const totalFormatted = Math.round(weekly.weeklyTotalKcal || 0).toLocaleString();
+  const deltaFormatted = `${deltaSign}${delta.toLocaleString()} kcal`;
+  const statsLine = `Tổng nạp ${totalFormatted} kcal (${weekly.daysLogged} ngày ghi nhận) • Chênh lệch ${deltaFormatted} • Đạt chuẩn ${weekly.daysOnTarget}/7 ngày`;
+
+  if (delta < -700) {
+    return {
+      tone: 'deficit',
+      title: 'Xu hướng thâm hụt năng lượng',
+      statsLine,
+      advice:
+        'Lượng calo nạp tuần này thấp hơn đáng kể so với mục tiêu. Hãy bổ sung thêm đạm chất lượng và tinh bột phức hợp để duy trì thể lực và tránh mất cơ.',
+    };
+  }
+
+  if (delta > 700) {
+    return {
+      tone: 'surplus',
+      title: 'Xu hướng dư thừa năng lượng',
+      statsLine,
+      advice:
+        'Lượng calo tuần này đang vượt ngưỡng mục tiêu. Bạn nên ưu tiên rau xanh, đạm nạc, hạn chế đồ ngọt và tăng thêm vận động nhẹ mỗi ngày.',
+    };
+  }
+
+  return {
+    tone: 'balanced',
+    title: 'Dinh dưỡng cân bằng rất tốt!',
+    statsLine,
+    advice:
+      'Bạn đang kiểm soát mức năng lượng rất ổn định sát mục tiêu cá nhân. Hãy tiếp tục duy trì thói quen ăn uống khoa học này nhé!',
   };
 }
