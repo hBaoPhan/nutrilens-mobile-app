@@ -80,8 +80,12 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   const [avgConfidence, setAvgConfidence] = useState(0.92);
   const [arMeasurementSummary, setArMeasurementSummary] = useState(null);
   const [measurementByCode, setMeasurementByCode] = useState({});
+  const [recognitionEngine, setRecognitionEngine] = useState(null);
+  const [aiClinicalSignals, setAiClinicalSignals] = useState(null);
+  const [isDeepRescanning, setIsDeepRescanning] = useState(false);
 
   const cameraRef = useRef(null);
+  const lastCapturedAssetRef = useRef(null);
   const flashAnim = useRef(new Animated.Value(0)).current;
   // Synchronous anti-spam guard + post-capture cooldown (prevents multi-tap before React re-renders)
   const captureLockRef = useRef(false);
@@ -138,12 +142,17 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     height,
     skipCrop = false,
     arCapture = null,
+    forceGemini = false,
   }) => {
+    lastCapturedAssetRef.current = { uri, width, height, skipCrop, arCapture };
     setIsProcessing(true);
+    if (forceGemini) setIsDeepRescanning(true);
     setStatusMessage(
-      arCapture
-        ? '📐 Đang gửi khung hình 3D & bản đồ độ sâu lên AI...'
-        : '✂️ Đang cắt chuẩn khung quét 1:1 & gửi AI...'
+      forceGemini
+        ? '✨ Đang phân tích sâu món ăn bằng AI Vision...'
+        : arCapture
+          ? '📐 Đang gửi khung hình 3D & bản đồ độ sâu lên AI...'
+          : '✂️ Đang cắt chuẩn khung quét 1:1 & gửi AI...'
     );
 
     try {
@@ -154,11 +163,15 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           : await cropImageToReticleSquare(uri, width, height);
 
       setStatusMessage(
-        arCapture
-          ? '🧊 Đang tính thể tích 3D từ dữ liệu AR & Depth AI...'
-          : '🔍 Đang nhận diện món ăn thông minh...'
+        forceGemini
+          ? '✨ AI Vision đang nhận diện & ước lượng dinh dưỡng...'
+          : arCapture
+            ? '🧊 Đang tính thể tích 3D từ dữ liệu AR & Depth AI...'
+            : '🔍 Đang nhận diện món ăn thông minh...'
       );
-      const segResult = await visionService.segmentImage(preparedUri, arCapture);
+      const segResult = await visionService.segmentImage(preparedUri, arCapture, {
+        forceGemini,
+      });
 
       if (!segResult || !segResult.items || segResult.items.length === 0) {
         Alert.alert(
@@ -172,8 +185,11 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
       setAvgConfidence(segResult.avgConfidence || 0.92);
       setArMeasurementSummary(segResult.arMeasurementSummary || null);
+      setRecognitionEngine(segResult.recognitionEngine || null);
 
       const nextMetrics = {};
+      const mergedAllergens = new Set();
+      const mergedConditions = new Set();
       segResult.items.forEach((item) => {
         if (!nextMetrics[item.foodCode]) {
           nextMetrics[item.foodCode] = {
@@ -182,15 +198,26 @@ export function ScannerScreen({ onClose, onScanComplete }) {
             estimationSource: item.estimationSource,
           };
         }
+        (item.allergenTags || []).forEach((t) => mergedAllergens.add(t));
+        (item.conditionRisks || []).forEach((t) => mergedConditions.add(t));
       });
       setMeasurementByCode(nextMetrics);
+      setAiClinicalSignals({
+        allergenTags: Array.from(mergedAllergens),
+        conditionRisks: Array.from(mergedConditions),
+      });
 
       setStatusMessage('⚡ Đang tính toán thể tích 3D và dinh dưỡng...');
 
       const components = segResult.items.map((item) => ({
         foodCode: item.foodCode,
+        displayName: item.displayName || item.name,
+        foodType: item.foodType,
         volumeCm3: item.estimatedVolumeCm3 || 150,
         portionRatio: 1.0,
+        recognitionSource: item.recognitionSource,
+        isExternalDish: item.isExternalDish,
+        inlineNutrition: item.isExternalDish ? item.inlineNutrition : null,
       }));
 
       const analysis = await nutritionService.multiVolumetricAnalyze(
@@ -213,7 +240,14 @@ export function ScannerScreen({ onClose, onScanComplete }) {
       setStatusMessage(isArActive ? DEFAULT_AR_READY_GUIDANCE : DEFAULT_2D_GUIDANCE);
     } finally {
       setIsProcessing(false);
+      setIsDeepRescanning(false);
     }
+  };
+
+  const handleDeepAiRescan = async () => {
+    const last = lastCapturedAssetRef.current;
+    if (!last || isProcessing || isDeepRescanning) return;
+    await processCapturedAsset({ ...last, forceGemini: true });
   };
 
   const handleCapture = async () => {
@@ -306,9 +340,12 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
   const handleResetScan = () => {
     cameraRef.current?.clearCallouts?.();
+    lastCapturedAssetRef.current = null;
     setAnalysisResult(null);
     setArMeasurementSummary(null);
     setMeasurementByCode({});
+    setRecognitionEngine(null);
+    setAiClinicalSignals(null);
     setStatusMessage(isArActive ? DEFAULT_AR_READY_GUIDANCE : DEFAULT_2D_GUIDANCE);
   };
 
@@ -503,6 +540,10 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           avgConfidence={avgConfidence}
           arMeasurementSummary={arMeasurementSummary}
           measurementByCode={measurementByCode}
+          recognitionEngine={recognitionEngine}
+          aiClinicalSignals={aiClinicalSignals}
+          onDeepAiRescan={handleDeepAiRescan}
+          isDeepRescanning={isDeepRescanning}
           healthConditions={user.healthConditions || ''}
           allergies={user.allergies || ''}
           onSaveMeal={handleSaveMeal}

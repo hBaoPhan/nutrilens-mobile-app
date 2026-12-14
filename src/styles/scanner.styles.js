@@ -541,6 +541,35 @@ export const scannerStyles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
+  aiVisionBadge: {
+    backgroundColor: '#F3E8FF',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADIUS.sm,
+  },
+  aiVisionBadgeText: {
+    color: '#7E22CE',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  deepAiRescanBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#F5F3FF',
+    borderWidth: 1,
+    borderColor: '#C4B5FD',
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: SPACING.md,
+    marginTop: SPACING.sm,
+  },
+  deepAiRescanBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#6D28D9',
+  },
 
   // Clinical Allergy & Condition Warning Banner
   warningBox: {

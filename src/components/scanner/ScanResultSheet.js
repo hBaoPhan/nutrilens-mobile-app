@@ -45,6 +45,10 @@ export function ScanResultSheet({
   avgConfidence = 0.92,
   arMeasurementSummary = null,
   measurementByCode = null,
+  recognitionEngine = null,
+  aiClinicalSignals = null,
+  onDeepAiRescan = null,
+  isDeepRescanning = false,
   healthConditions = '',
   allergies = '',
   onSaveMeal,
@@ -68,8 +72,13 @@ export function ScanResultSheet({
 
   const clinicalAlerts = useMemo(() => {
     const codes = components.map((c) => c.foodCode).filter(Boolean);
-    return evaluateClinicalFoodWarnings(codes, healthConditions, allergies);
-  }, [components, healthConditions, allergies]);
+    return evaluateClinicalFoodWarnings(
+      codes,
+      healthConditions,
+      allergies,
+      aiClinicalSignals
+    );
+  }, [components, healthConditions, allergies, aiClinicalSignals]);
 
   if (!analysisResult) return null;
 
@@ -92,6 +101,15 @@ export function ScanResultSheet({
   const arBadgeConfig = arMeasurementSummary?.primarySource
     ? AR_SOURCE_BADGE_MAP[arMeasurementSummary.primarySource] || null
     : null;
+  const hasExternalDish = components.some(
+    (c) =>
+      c.externalDish ||
+      c.recognitionSource === 'GEMINI_EXTERNAL' ||
+      String(c.foodCode || '').startsWith('CUSTOM_') ||
+      String(c.foodCode || '').startsWith('AI_')
+  );
+  const isGeminiVision =
+    recognitionEngine === 'GEMINI_VISION_FALLBACK' || hasExternalDish;
 
   const handleSave = () => {
     const mealPayload = {
@@ -104,19 +122,30 @@ export function ScanResultSheet({
       totalCarbG: adjCarbs,
       totalFatG: adjFat,
       runningMinutesNeeded: runningMins,
-      items: components.map((comp) => ({
-        foodCode: comp.foodCode,
-        foodName: comp.displayName,
-        portionRatio: portion,
-        rawVolumeCm3: comp.effectiveVolumeCm3,
-        effectiveVolumeCm3: Math.round((comp.effectiveVolumeCm3 || 100) * portion),
-        estimatedWeightG: Math.round((comp.estimatedWeightGrams || 100) * portion),
-        calculatedKcal: Math.round((comp.caloriesKcal || 100) * portion),
-        proteinG: Math.round((comp.proteinGrams || 5) * portion),
-        carbG: Math.round((comp.carbGrams || 15) * portion),
-        fatG: Math.round((comp.fatGrams || 5) * portion),
-        confidenceScore: avgConfidence || 0.92,
-      })),
+      items: components.map((comp) => {
+        const isExt = Boolean(
+          comp.externalDish ||
+            comp.recognitionSource === 'GEMINI_EXTERNAL' ||
+            String(comp.foodCode || '').startsWith('CUSTOM_') ||
+            String(comp.foodCode || '').startsWith('AI_')
+        );
+        return {
+          foodCode: comp.foodCode,
+          foodName: comp.displayName,
+          portionRatio: portion,
+          rawVolumeCm3: comp.effectiveVolumeCm3,
+          effectiveVolumeCm3: Math.round((comp.effectiveVolumeCm3 || 100) * portion),
+          estimatedWeightG: Math.round((comp.estimatedWeightGrams || 100) * portion),
+          calculatedKcal: Math.round((comp.caloriesKcal || 100) * portion),
+          proteinG: Math.round((comp.proteinGrams || 5) * portion),
+          carbG: Math.round((comp.carbGrams || 15) * portion),
+          fatG: Math.round((comp.fatGrams || 5) * portion),
+          confidenceScore: avgConfidence || 0.92,
+          recognitionSource:
+            comp.recognitionSource || (isExt ? 'GEMINI_EXTERNAL' : 'YOLO_CATALOG'),
+          aiEstimated: isExt,
+        };
+      }),
     };
 
     onSaveMeal(mealPayload);
@@ -165,6 +194,16 @@ export function ScanResultSheet({
               >
                 <Text style={scannerStyles[arBadgeConfig.textStyle]}>
                   {arBadgeConfig.label}
+                </Text>
+              </View>
+            ) : null}
+            {isGeminiVision ? (
+              <View
+                testID="scan-recognition-badge"
+                style={scannerStyles.aiVisionBadge}
+              >
+                <Text style={scannerStyles.aiVisionBadgeText}>
+                  {hasExternalDish ? '✨ AI Vision • Ước lượng' : '✨ AI Vision'}
                 </Text>
               </View>
             ) : null}
@@ -290,6 +329,24 @@ export function ScanResultSheet({
             );
           })}
         </View>
+
+        {onDeepAiRescan && !isGeminiVision ? (
+          <TouchableOpacity
+            testID="scan-btn-deep-ai"
+            style={scannerStyles.deepAiRescanBtn}
+            onPress={onDeepAiRescan}
+            activeOpacity={0.75}
+            disabled={isSaving || isDeepRescanning}
+          >
+            {isDeepRescanning ? (
+              <ActivityIndicator color="#6D28D9" size="small" />
+            ) : (
+              <Text style={scannerStyles.deepAiRescanBtnText}>
+                ✨ Sai tên món? Phân tích sâu bằng AI Vision
+              </Text>
+            )}
+          </TouchableOpacity>
+        ) : null}
 
         {/* Portion Selector */}
         <Text style={scannerStyles.sheetSubHeading}>

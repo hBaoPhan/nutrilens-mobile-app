@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, fireEvent } from '@testing-library/react-native';
 import {
   isNativeArAvailable,
   supportsLidarDepth,
@@ -184,5 +184,84 @@ describe('AR Volumetric Scanning Flow (iOS ARKit + Depth Anything V2 + Fallback)
     expect(screen.getByTestId('scan-ar-source-badge')).toBeTruthy();
     expect(screen.getByText('AR Depth AI')).toBeTruthy();
     expect(screen.getByText('Diện tích 183 cm² • Cao ~4.8 cm')).toBeTruthy();
+  });
+
+  test('ScanResultSheet handles external Gemini Vision dish, allergenTags warning & Deep AI rescan', async () => {
+    const onSaveMeal = jest.fn();
+    const onDeepAiRescan = jest.fn();
+
+    const externalAnalysis = {
+      totalCaloriesKcal: 480,
+      totalEstimatedWeightGrams: 400,
+      totalEffectiveVolumeCm3: 420,
+      totalProteinGrams: 28,
+      totalCarbGrams: 55,
+      totalFatGrams: 14,
+      components: [
+        {
+          foodCode: 'CUSTOM_BUN_RIEU_CUA',
+          displayName: 'Bún Riêu Cua',
+          emoji: '✨',
+          caloriesKcal: 480,
+          estimatedWeightGrams: 400,
+          effectiveVolumeCm3: 420,
+          proteinGrams: 28,
+          carbGrams: 55,
+          fatGrams: 14,
+          recognitionSource: 'GEMINI_EXTERNAL',
+          externalDish: true,
+        },
+      ],
+    };
+
+    const { rerender } = await render(
+      <ScanResultSheet
+        analysisResult={externalAnalysis}
+        avgConfidence={0.91}
+        recognitionEngine="GEMINI_VISION_FALLBACK"
+        aiClinicalSignals={{ allergenTags: ['SEAFOOD'], conditionRisks: ['GOUT'] }}
+        allergies="SEAFOOD"
+        healthConditions="GOUT"
+        onSaveMeal={onSaveMeal}
+        onCancel={jest.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('scan-recognition-badge')).toBeTruthy();
+    expect(screen.getByText('✨ AI Vision • Ước lượng')).toBeTruthy();
+    expect(screen.getByTestId('scan-clinical-warning-banner')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('scan-btn-save'));
+    expect(onSaveMeal).toHaveBeenCalledTimes(1);
+    expect(onSaveMeal.mock.calls[0][0].items[0]).toMatchObject({
+      foodCode: 'CUSTOM_BUN_RIEU_CUA',
+      recognitionSource: 'GEMINI_EXTERNAL',
+      aiEstimated: true,
+    });
+
+    // When scanned by YOLO, Deep AI rescan button appears and triggers callback
+    await rerender(
+      <ScanResultSheet
+        analysisResult={{
+          ...externalAnalysis,
+          components: [
+            {
+              ...externalAnalysis.components[0],
+              foodCode: 'PHO_BO',
+              displayName: 'Phở Bò',
+              recognitionSource: 'YOLO_CATALOG',
+              externalDish: false,
+            },
+          ],
+        }}
+        recognitionEngine="YOLO26"
+        onDeepAiRescan={onDeepAiRescan}
+        onSaveMeal={jest.fn()}
+        onCancel={jest.fn()}
+      />
+    );
+
+    await fireEvent.press(screen.getByTestId('scan-btn-deep-ai'));
+    expect(onDeepAiRescan).toHaveBeenCalledTimes(1);
   });
 });

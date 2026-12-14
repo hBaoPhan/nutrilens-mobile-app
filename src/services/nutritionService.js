@@ -89,11 +89,26 @@ export const nutritionService = {
   async multiVolumetricAnalyze(components, userWeightKg = 65) {
     const payload = {
       userWeightKg: parseFloat(userWeightKg) || 65.0,
-      components: components.map((c) => ({
-        foodCode: c.foodCode,
-        volumeCm3: parseFloat(c.volumeCm3) || 150.0,
-        portionRatio: parseFloat(c.portionRatio) || 1.0,
-      })),
+      components: components.map((c) => {
+        const entry = {
+          foodCode: c.foodCode,
+          volumeCm3: parseFloat(c.volumeCm3) || 150.0,
+          portionRatio: parseFloat(c.portionRatio) || 1.0,
+        };
+        if (c.inlineNutrition && typeof c.inlineNutrition === 'object') {
+          entry.inlineNutrition = {
+            displayName: c.displayName || c.inlineNutrition.displayName || c.foodCode,
+            foodType: c.foodType || c.inlineNutrition.foodType || 'COMPOSITE_DISH',
+            densityGramsPerCm3: parseFloat(c.inlineNutrition.densityGramsPerCm3) || 1.0,
+            kcalPer100g: parseFloat(c.inlineNutrition.kcalPer100g) || 0,
+            proteinPer100g: parseFloat(c.inlineNutrition.proteinPer100g) || 0,
+            carbPer100g: parseFloat(c.inlineNutrition.carbPer100g) || 0,
+            fatPer100g: parseFloat(c.inlineNutrition.fatPer100g) || 0,
+            recognitionSource: c.recognitionSource || 'GEMINI_EXTERNAL',
+          };
+        }
+        return entry;
+      }),
     };
 
     try {
@@ -117,17 +132,32 @@ export const nutritionService = {
     let totalFat = 0;
 
     const calculatedComponents = components.map((comp) => {
-      const matched = findFoodByCode(comp.foodCode) || {
-        name: comp.foodCode,
-        foodType: 'COMPOSITE_DISH',
-        emoji: '🍽️',
-        density: 1.0,
-        kcal: 180,
-        weightG: 120,
-        proteinG: 10,
-        carbsG: 18,
-        fatG: 6,
-      };
+      const inline = comp.inlineNutrition;
+      const matched = findFoodByCode(comp.foodCode) || (inline
+        ? {
+            foodCode: comp.foodCode,
+            name: comp.displayName || inline.displayName || comp.foodCode,
+            foodType: comp.foodType || inline.foodType || 'COMPOSITE_DISH',
+            emoji: '✨',
+            density: parseFloat(inline.densityGramsPerCm3) || 1.0,
+            kcal: parseFloat(inline.kcalPer100g) || 150,
+            weightG: 100,
+            proteinG: parseFloat(inline.proteinPer100g) || 8,
+            carbsG: parseFloat(inline.carbPer100g) || 18,
+            fatG: parseFloat(inline.fatPer100g) || 5,
+            externalDish: true,
+          }
+        : {
+            name: comp.displayName || comp.foodCode,
+            foodType: 'COMPOSITE_DISH',
+            emoji: '🍽️',
+            density: 1.0,
+            kcal: 180,
+            weightG: 120,
+            proteinG: 10,
+            carbsG: 18,
+            fatG: 6,
+          });
 
       const ratio = comp.portionRatio || 1.0;
       const volume = comp.volumeCm3 || matched.volumeCm3 || 150;
@@ -158,6 +188,8 @@ export const nutritionService = {
         proteinGrams: Math.round(p * 10) / 10,
         carbGrams: Math.round(c * 10) / 10,
         fatGrams: Math.round(f * 10) / 10,
+        recognitionSource: comp.recognitionSource || (matched.externalDish ? 'GEMINI_EXTERNAL' : 'YOLO_CATALOG'),
+        externalDish: Boolean(matched.externalDish || comp.isExternalDish),
       };
     });
 

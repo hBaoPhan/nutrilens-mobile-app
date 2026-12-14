@@ -12,6 +12,23 @@ export function normalizeSegmentationResponse(raw) {
     .map((item) => {
       const normalizedCode = normalizeFoodCode(item.foodCode);
       const matched = findFoodByCode(normalizedCode);
+      const isExternalDish = Boolean(
+        item.isExternalDish ||
+          item.recognitionSource === 'GEMINI_EXTERNAL' ||
+          normalizedCode.startsWith('CUSTOM_') ||
+          normalizedCode.startsWith('AI_')
+      );
+      const inlineNutrition =
+        item.inlineNutrition && typeof item.inlineNutrition === 'object'
+          ? item.inlineNutrition
+          : null;
+      const fallbackVol =
+        inlineNutrition?.estimatedWeightGrams && inlineNutrition?.densityGramsPerCm3
+          ? Math.round(
+              (inlineNutrition.estimatedWeightGrams / inlineNutrition.densityGramsPerCm3) * 10
+            ) / 10
+          : matched?.volumeCm3 || 150;
+
       return {
         foodCode: normalizedCode,
         rawFoodCode: item.foodCode,
@@ -19,11 +36,21 @@ export function normalizeSegmentationResponse(raw) {
           typeof item.confidence === 'number'
             ? Math.round(item.confidence * 100) / 100
             : 0.9,
-        name: matched ? matched.name : normalizedCode,
+        name:
+          (isExternalDish && item.displayName) ||
+          (matched ? matched.name : item.displayName || normalizedCode),
+        displayName: item.displayName || (matched ? matched.name : normalizedCode),
+        category: item.category || matched?.category || null,
+        foodType: item.foodType || matched?.foodType || 'COMPOSITE_DISH',
+        recognitionSource: item.recognitionSource || 'YOLO_CATALOG',
+        isExternalDish,
+        inlineNutrition,
+        allergenTags: Array.isArray(item.allergenTags) ? item.allergenTags : [],
+        conditionRisks: Array.isArray(item.conditionRisks) ? item.conditionRisks : [],
         estimatedVolumeCm3:
           typeof item.estimatedVolumeCm3 === 'number' && item.estimatedVolumeCm3 > 0
             ? Math.round(item.estimatedVolumeCm3 * 10) / 10
-            : matched?.volumeCm3 || 150,
+            : fallbackVol,
         footprintAreaCm2:
           typeof item.footprintAreaCm2 === 'number' && item.footprintAreaCm2 > 0
             ? Math.round(item.footprintAreaCm2 * 10) / 10
@@ -60,12 +87,15 @@ export function normalizeSegmentationResponse(raw) {
       raw.arMeasurementSummary && typeof raw.arMeasurementSummary === 'object'
         ? raw.arMeasurementSummary
         : null,
+    recognitionEngine: raw.recognitionEngine || 'YOLO8',
+    fallbackTriggered: Boolean(raw.fallbackTriggered),
+    fallbackReason: raw.fallbackReason || null,
     isSimulatedFallback: Boolean(raw.isSimulatedFallback),
   };
 }
 
 export const visionService = {
-  async segmentImage(imageUri, arCapture = null) {
+  async segmentImage(imageUri, arCapture = null, options = {}) {
     try {
       const formData = new FormData();
       const filename = String(imageUri || 'capture.jpg').split('/').pop() || 'capture.jpg';
@@ -94,13 +124,25 @@ export const visionService = {
         formData.append('ar_metadata', serializedMetadata);
       }
 
+      const queryParams = [];
+      if (options && options.forceGemini) {
+        queryParams.push('force_gemini=true');
+      }
+      if (options && options.allowGeminiFallback === false) {
+        queryParams.push('allow_gemini_fallback=false');
+      }
+      const endpoint =
+        queryParams.length > 0
+          ? `${API_ENDPOINTS.VISION_SEGMENT}?${queryParams.join('&')}`
+          : API_ENDPOINTS.VISION_SEGMENT;
+
       const data = await httpClient.uploadFormData(
-        API_ENDPOINTS.VISION_SEGMENT,
+        endpoint,
         formData,
         {
           auth: true,
           useAiBase: true,
-          timeoutMs: arCapture ? 35000 : 25000,
+          timeoutMs: arCapture || options?.forceGemini ? 35000 : 25000,
         }
       );
 
