@@ -2,16 +2,32 @@
   "expo": {
     "name": "NutriLens",
     "slug": "nutrilens",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-dev-client",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NutriLens cần quyền truy cập Camera và ARKit để quét món ăn 3D và đo thể tích dinh dưỡng."
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nutrilens.mobile"
+      "bundleIdentifier": "com.nutrilens.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "NutriLens sử dụng Camera và ARKit (LiDAR / nhận diện mặt phẳng) để đo thể tích 3D và phân tích dinh dưỡng món ăn.",
+        "NSPhotoLibraryUsageDescription": "NutriLens cần quyền truy cập thư viện ảnh để phân tích món ăn từ ảnh đã chụp."
+      }
     },
     "android": {
       "package": "com.nutrilens.mobile",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/adaptive-icon.png"

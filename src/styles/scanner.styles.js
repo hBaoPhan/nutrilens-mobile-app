@@ -386,6 +386,162 @@ export const scannerStyles = StyleSheet.create({
     color: COLORS.textWhite,
   },
 
+  // Permission & Loading States
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#000000',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  permissionContainer: {
+    flex: 1,
+    backgroundColor: '#000000',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  permissionTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  permissionSubtitle: {
+    color: '#94A3B8',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 20,
+  },
+  permissionBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  permissionBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  permissionBackBtn: {
+    marginTop: 16,
+  },
+  permissionBackText: {
+    color: '#94A3B8',
+  },
+
+  // Top Bar AR Toggle Pill
+  topCenterGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  arTogglePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+  },
+  arTogglePillActive: {
+    backgroundColor: 'rgba(13, 148, 136, 0.85)',
+    borderColor: '#5EEAD4',
+  },
+  arToggleText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+
+  // Live AR Telemetry Chips above Reticle
+  arTelemetryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 14,
+    flexWrap: 'wrap',
+  },
+  arTelemetryChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.4)',
+  },
+  arTelemetryChipLidar: {
+    backgroundColor: 'rgba(13, 148, 136, 0.82)',
+    borderColor: '#5EEAD4',
+  },
+  arTelemetryChipGood: {
+    backgroundColor: 'rgba(5, 150, 105, 0.82)',
+    borderColor: '#6EE7B7',
+  },
+  arTelemetryChipWarn: {
+    backgroundColor: 'rgba(217, 119, 6, 0.82)',
+    borderColor: '#FCD34D',
+  },
+  arTelemetryChipText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  cornerBracketScanning: {
+    borderColor: '#F59E0B',
+  },
+
+  // AR Measurement Source Badges in Result Sheet
+  arSourceBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADIUS.sm,
+  },
+  arSourceBadgeLidar: {
+    backgroundColor: '#CCFBF1',
+  },
+  arSourceBadgeDepthAi: {
+    backgroundColor: '#EDE9FE',
+  },
+  arSourceBadgePlane: {
+    backgroundColor: '#FEF3C7',
+  },
+  arSourceBadge2d: {
+    backgroundColor: '#F1F5F9',
+  },
+  arSourceBadgeTextLidar: {
+    color: '#0F766E',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  arSourceBadgeTextDepthAi: {
+    color: '#6D28D9',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  arSourceBadgeTextPlane: {
+    color: '#92400E',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  arSourceBadgeText2d: {
+    color: '#475569',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  compArMeta: {
+    fontSize: 11,
+    color: '#0F766E',
+    fontWeight: '600',
+    marginTop: 2,
+  },
+
   // Clinical Allergy & Condition Warning Banner
   warningBox: {
     backgroundColor: COLORS.warningBg,

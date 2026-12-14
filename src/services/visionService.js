@@ -22,9 +22,25 @@ export function normalizeSegmentationResponse(raw) {
         name: matched ? matched.name : normalizedCode,
         estimatedVolumeCm3:
           typeof item.estimatedVolumeCm3 === 'number' && item.estimatedVolumeCm3 > 0
-            ? item.estimatedVolumeCm3
+            ? Math.round(item.estimatedVolumeCm3 * 10) / 10
             : matched?.volumeCm3 || 150,
+        footprintAreaCm2:
+          typeof item.footprintAreaCm2 === 'number' && item.footprintAreaCm2 > 0
+            ? Math.round(item.footprintAreaCm2 * 10) / 10
+            : null,
+        estimatedHeightCm:
+          typeof item.estimatedHeightCm === 'number' && item.estimatedHeightCm > 0
+            ? Math.round(item.estimatedHeightCm * 100) / 100
+            : null,
+        estimationSource: item.estimationSource || 'CATALOG_DEFAULT',
+        measurementConfidence:
+          typeof item.measurementConfidence === 'number'
+            ? Math.round(item.measurementConfidence * 100) / 100
+            : null,
         boundingBox: Array.isArray(item.boundingBox) ? item.boundingBox : [],
+        polygonNormalized: Array.isArray(item.polygonNormalized)
+          ? item.polygonNormalized
+          : [],
       };
     });
 
@@ -40,12 +56,16 @@ export function normalizeSegmentationResponse(raw) {
     totalComponentsDetected: items.length,
     avgConfidence,
     items,
+    arMeasurementSummary:
+      raw.arMeasurementSummary && typeof raw.arMeasurementSummary === 'object'
+        ? raw.arMeasurementSummary
+        : null,
     isSimulatedFallback: Boolean(raw.isSimulatedFallback),
   };
 }
 
 export const visionService = {
-  async segmentImage(imageUri) {
+  async segmentImage(imageUri, arCapture = null) {
     try {
       const formData = new FormData();
       const filename = String(imageUri || 'capture.jpg').split('/').pop() || 'capture.jpg';
@@ -58,13 +78,29 @@ export const visionService = {
         type: type === 'image/jpg' ? 'image/jpeg' : type,
       });
 
+      if (arCapture && arCapture.depthMapUri) {
+        formData.append('depth_map', {
+          uri: arCapture.depthMapUri,
+          name: 'depth_map.png',
+          type: 'image/png',
+        });
+      }
+
+      if (arCapture && arCapture.arMetadata) {
+        const serializedMetadata =
+          typeof arCapture.arMetadata === 'string'
+            ? arCapture.arMetadata
+            : JSON.stringify(arCapture.arMetadata);
+        formData.append('ar_metadata', serializedMetadata);
+      }
+
       const data = await httpClient.uploadFormData(
         API_ENDPOINTS.VISION_SEGMENT,
         formData,
         {
           auth: true,
           useAiBase: true,
-          timeoutMs: 25000,
+          timeoutMs: arCapture ? 35000 : 25000,
         }
       );
 

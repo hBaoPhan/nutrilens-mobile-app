@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
@@ -16,25 +16,70 @@ import { useNutrition } from '../context/NutritionContext';
 import { visionService } from '../services/visionService';
 import { nutritionService } from '../services/nutritionService';
 import { cropImageToReticleSquare } from '../utils/imageCropper';
+import { isNativeArAvailable } from '../../modules/nutrilens-ar/src';
+import { ArCameraSurface } from '../components/scanner/ArCameraSurface';
 import { ScanReticle } from '../components/scanner/ScanReticle';
 import { ScanResultSheet } from '../components/scanner/ScanResultSheet';
 import { scannerStyles } from '../styles/scanner.styles';
 import { COLORS } from '../styles/theme';
 
+const DEFAULT_2D_GUIDANCE = '🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)';
+const DEFAULT_AR_SCANNING_GUIDANCE = '📡 Di chuyển nhẹ máy để AR nhận diện mặt bàn...';
+const DEFAULT_AR_READY_GUIDANCE = '✨ Đã khóa mặt bàn 3D — Bấm chụp để đo thể tích';
+
+function buildArCallouts(analysis, segItems, imgWidth, imgHeight) {
+  if (!analysis || !Array.isArray(analysis.components)) return [];
+  return analysis.components.slice(0, 5).map((comp, idx) => {
+    const matchedSeg = segItems?.[idx];
+    let centerX = 0.5;
+    let centerY = 0.5;
+
+    if (
+      matchedSeg &&
+      Array.isArray(matchedSeg.boundingBox) &&
+      matchedSeg.boundingBox.length === 4 &&
+      imgWidth > 0 &&
+      imgHeight > 0
+    ) {
+      const [x1, y1, x2, y2] = matchedSeg.boundingBox;
+      const sx = Math.max(0.1, Math.min(0.9, ((x1 + x2) / 2) / imgWidth));
+      const sy = Math.max(0.1, Math.min(0.9, ((y1 + y2) / 2) / imgHeight));
+      // Native ARKit sensor frame is landscape-right while UI is portrait
+      centerX = imgWidth > imgHeight ? Math.max(0.1, Math.min(0.9, 1 - sy)) : sx;
+      centerY = imgWidth > imgHeight ? sx : sy;
+    }
+
+    const kcal = Math.round(comp.caloriesKcal || 0);
+    const weight = Math.round(comp.estimatedWeightGrams || 0);
+    return {
+      label: comp.displayName || comp.foodCode,
+      sublabel: `${kcal} kcal • ${weight}g`,
+      centerX,
+      centerY,
+    };
+  });
+}
+
 export function ScannerScreen({ onClose, onScanComplete }) {
   const { user } = useAuth();
   const { addMealLog } = useNutrition();
 
+  const nativeArAvailable = useMemo(() => isNativeArAvailable(), []);
+
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [facing, setFacing] = useState('back');
+  const [arEnabled, setArEnabled] = useState(nativeArAvailable);
+  const [arTelemetry, setArTelemetry] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
-    '🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)'
+    nativeArAvailable ? DEFAULT_AR_SCANNING_GUIDANCE : DEFAULT_2D_GUIDANCE
   );
   const [analysisResult, setAnalysisResult] = useState(null);
   const [avgConfidence, setAvgConfidence] = useState(0.92);
+  const [arMeasurementSummary, setArMeasurementSummary] = useState(null);
+  const [measurementByCode, setMeasurementByCode] = useState({});
 
   const cameraRef = useRef(null);
   const flashAnim = useRef(new Animated.Value(0)).current;
@@ -43,7 +88,34 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   const lastCaptureFinishedAtRef = useRef(0);
   const CAPTURE_COOLDOWN_MS = 1200;
 
+  const isArActive = Boolean(nativeArAvailable && arEnabled && facing === 'back');
   const isShutterBlocked = isProcessing || Boolean(analysisResult);
+
+  const handleTrackingUpdate = useCallback(
+    (payload) => {
+      if (!payload) return;
+      setArTelemetry({
+        active: true,
+        trackingState: payload.trackingState || 'NORMAL',
+        planeDetected: Boolean(payload.planeDetected),
+        distanceCm:
+          typeof payload.distanceCm === 'number' ? payload.distanceCm : null,
+        tiltDeg: typeof payload.tiltDeg === 'number' ? payload.tiltDeg : null,
+        hasLidarDepth: Boolean(payload.hasLidarDepth),
+        mode: payload.mode || 'AR_PLANE_ONLY',
+      });
+    },
+    []
+  );
+
+  const effectiveStatusMessage = useMemo(() => {
+    if (isProcessing || analysisResult) return statusMessage;
+    if (!isArActive) return statusMessage;
+    if (arTelemetry?.planeDetected) {
+      return DEFAULT_AR_READY_GUIDANCE;
+    }
+    return DEFAULT_AR_SCANNING_GUIDANCE;
+  }, [isProcessing, analysisResult, isArActive, arTelemetry, statusMessage]);
 
   const triggerShutterFlash = () => {
     Animated.sequence([
@@ -60,29 +132,59 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     ]).start();
   };
 
-  const processCapturedAsset = async ({ uri, width, height, skipCrop = false }) => {
+  const processCapturedAsset = async ({
+    uri,
+    width,
+    height,
+    skipCrop = false,
+    arCapture = null,
+  }) => {
     setIsProcessing(true);
-    setStatusMessage('✂️ Đang cắt chuẩn khung quét 1:1 & gửi AI...');
+    setStatusMessage(
+      arCapture
+        ? '📐 Đang gửi khung hình 3D & bản đồ độ sâu lên AI...'
+        : '✂️ Đang cắt chuẩn khung quét 1:1 & gửi AI...'
+    );
 
     try {
-      const preparedUri = skipCrop
-        ? uri
-        : await cropImageToReticleSquare(uri, width, height);
+      // Never crop AR frames because camera intrinsics & LiDAR depth align 1:1 to raw sensor pixels
+      const preparedUri =
+        skipCrop || arCapture
+          ? uri
+          : await cropImageToReticleSquare(uri, width, height);
 
-      setStatusMessage('🔍 Đang nhận diện món ăn thông minh...');
-      const segResult = await visionService.segmentImage(preparedUri);
+      setStatusMessage(
+        arCapture
+          ? '🧊 Đang tính thể tích 3D từ dữ liệu AR & Depth AI...'
+          : '🔍 Đang nhận diện món ăn thông minh...'
+      );
+      const segResult = await visionService.segmentImage(preparedUri, arCapture);
 
       if (!segResult || !segResult.items || segResult.items.length === 0) {
         Alert.alert(
           'Không nhận diện được',
           'Không tìm thấy món ăn trong khung hình. Vui lòng thử lại.'
         );
-        setStatusMessage('🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)');
+        setStatusMessage(isArActive ? DEFAULT_AR_READY_GUIDANCE : DEFAULT_2D_GUIDANCE);
         setIsProcessing(false);
         return;
       }
 
       setAvgConfidence(segResult.avgConfidence || 0.92);
+      setArMeasurementSummary(segResult.arMeasurementSummary || null);
+
+      const nextMetrics = {};
+      segResult.items.forEach((item) => {
+        if (!nextMetrics[item.foodCode]) {
+          nextMetrics[item.foodCode] = {
+            footprintAreaCm2: item.footprintAreaCm2,
+            estimatedHeightCm: item.estimatedHeightCm,
+            estimationSource: item.estimationSource,
+          };
+        }
+      });
+      setMeasurementByCode(nextMetrics);
+
       setStatusMessage('⚡ Đang tính toán thể tích 3D và dinh dưỡng...');
 
       const components = segResult.items.map((item) => ({
@@ -98,12 +200,17 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
       setAnalysisResult(analysis);
       setStatusMessage('✓ Hoàn tất phân tích dinh dưỡng');
+
+      if (arCapture && cameraRef.current?.setAnchoredCallouts) {
+        const callouts = buildArCallouts(analysis, segResult.items, width, height);
+        cameraRef.current.setAnchoredCallouts(callouts);
+      }
     } catch (err) {
       Alert.alert(
         'Lỗi phân tích',
         'Không thể kết nối đến AI service hoặc backend: ' + err.message
       );
-      setStatusMessage('🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)');
+      setStatusMessage(isArActive ? DEFAULT_AR_READY_GUIDANCE : DEFAULT_2D_GUIDANCE);
     } finally {
       setIsProcessing(false);
     }
@@ -120,21 +227,40 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     // Lock synchronously before awaiting camera hardware so rapid taps cannot queue duplicate scans
     captureLockRef.current = true;
     setIsProcessing(true);
-    setStatusMessage('📸 Đang chụp ảnh món ăn...');
+    setStatusMessage(
+      isArActive ? '📸 Đang chụp khung hình AR 3D...' : '📸 Đang chụp ảnh món ăn...'
+    );
 
     try {
       triggerShutterFlash();
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.85,
-        skipProcessing: true,
-      });
 
-      if (photo && photo.uri) {
-        await processCapturedAsset({
-          uri: photo.uri,
-          width: photo.width,
-          height: photo.height,
+      if (isArActive && cameraRef.current.isUsingNativeAr?.()) {
+        const arFrame = await cameraRef.current.captureArFrame();
+        if (arFrame && arFrame.imageUri) {
+          await processCapturedAsset({
+            uri: arFrame.imageUri,
+            width: arFrame.width,
+            height: arFrame.height,
+            skipCrop: true,
+            arCapture: {
+              depthMapUri: arFrame.depthMapUri || null,
+              arMetadata: arFrame.arMetadata || null,
+            },
+          });
+        }
+      } else {
+        const photo = await cameraRef.current.takePictureAsync({
+          quality: 0.85,
+          skipProcessing: true,
         });
+
+        if (photo && photo.uri) {
+          await processCapturedAsset({
+            uri: photo.uri,
+            width: photo.width,
+            height: photo.height,
+          });
+        }
       }
     } catch (e) {
       await processCapturedAsset({
@@ -178,12 +304,20 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     }
   };
 
+  const handleResetScan = () => {
+    cameraRef.current?.clearCallouts?.();
+    setAnalysisResult(null);
+    setArMeasurementSummary(null);
+    setMeasurementByCode({});
+    setStatusMessage(isArActive ? DEFAULT_AR_READY_GUIDANCE : DEFAULT_2D_GUIDANCE);
+  };
+
   const handleSaveMeal = async (mealPayload) => {
     setIsSaving(true);
     try {
       await addMealLog(mealPayload);
       Alert.alert('Thành công', 'Đã lưu bữa ăn vào nhật ký dinh dưỡng!');
-      setAnalysisResult(null);
+      handleResetScan();
       if (onScanComplete) onScanComplete();
     } catch (err) {
       Alert.alert('Lưu thất bại', err.message);
@@ -192,14 +326,24 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     }
   };
 
+  const handleToggleArMode = () => {
+    if (isShutterBlocked) return;
+    cameraRef.current?.clearCallouts?.();
+    setArEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        setArTelemetry(null);
+        setStatusMessage(DEFAULT_2D_GUIDANCE);
+      } else {
+        setStatusMessage(DEFAULT_AR_SCANNING_GUIDANCE);
+      }
+      return next;
+    });
+  };
+
   if (!permission) {
     return (
-      <View
-        style={[
-          scannerStyles.container,
-          { justifyContent: 'center', alignItems: 'center' },
-        ]}
-      >
+      <View style={scannerStyles.loadingContainer}>
         <ActivityIndicator color={COLORS.primary} size="large" />
       </View>
     );
@@ -207,46 +351,19 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
   if (!permission.granted) {
     return (
-      <View
-        style={[
-          scannerStyles.container,
-          { justifyContent: 'center', alignItems: 'center', padding: 24 },
-        ]}
-      >
-        <Text
-          style={{
-            color: '#FFFFFF',
-            fontSize: 18,
-            fontWeight: '700',
-            marginBottom: 12,
-            textAlign: 'center',
-          }}
-        >
-          Cần cấp quyền Camera
-        </Text>
-        <Text
-          style={{
-            color: '#94A3B8',
-            fontSize: 14,
-            textAlign: 'center',
-            marginBottom: 24,
-          }}
-        >
+      <View style={scannerStyles.permissionContainer}>
+        <Text style={scannerStyles.permissionTitle}>Cần cấp quyền Camera</Text>
+        <Text style={scannerStyles.permissionSubtitle}>
           AR-NutriLens cần quyền truy cập camera để quét và phân tích dinh dưỡng thực phẩm.
         </Text>
         <TouchableOpacity
-          style={{
-            backgroundColor: COLORS.primary,
-            paddingHorizontal: 24,
-            paddingVertical: 12,
-            borderRadius: 12,
-          }}
+          style={scannerStyles.permissionBtn}
           onPress={requestPermission}
         >
-          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>Cấp Quyền Camera</Text>
+          <Text style={scannerStyles.permissionBtnText}>Cấp Quyền Camera</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={{ marginTop: 16 }} onPress={onClose}>
-          <Text style={{ color: '#94A3B8' }}>Quay lại</Text>
+        <TouchableOpacity style={scannerStyles.permissionBackBtn} onPress={onClose}>
+          <Text style={scannerStyles.permissionBackText}>Quay lại</Text>
         </TouchableOpacity>
       </View>
     );
@@ -254,11 +371,14 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
   return (
     <View style={scannerStyles.container} testID="scanner-screen-root">
-      <CameraView
+      <ArCameraSurface
         ref={cameraRef}
         style={scannerStyles.camera}
+        arEnabled={isArActive}
         facing={facing}
-        enableTorch={torch}
+        torch={torch}
+        showPlaneGrid={!analysisResult}
+        onTrackingUpdate={handleTrackingUpdate}
       />
 
       <Animated.View
@@ -280,11 +400,34 @@ export function ScannerScreen({ onClose, onScanComplete }) {
             <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          <View style={scannerStyles.statusPill}>
-            <View style={scannerStyles.statusDot} />
-            <Text style={scannerStyles.statusText}>
-              {isProcessing ? '⚡ Đang phân tích món ăn' : '📸 Quét Món Ăn'}
-            </Text>
+          <View style={scannerStyles.topCenterGroup}>
+            <View style={scannerStyles.statusPill}>
+              <View style={scannerStyles.statusDot} />
+              <Text style={scannerStyles.statusText}>
+                {isProcessing
+                  ? '⚡ Đang phân tích món ăn'
+                  : isArActive
+                    ? '🧊 Quét AR 3D'
+                    : '📸 Quét Món Ăn'}
+              </Text>
+            </View>
+
+            {nativeArAvailable && facing === 'back' && (
+              <TouchableOpacity
+                testID="scanner-btn-ar-toggle"
+                style={[
+                  scannerStyles.arTogglePill,
+                  arEnabled && scannerStyles.arTogglePillActive,
+                ]}
+                onPress={handleToggleArMode}
+                activeOpacity={0.75}
+                disabled={isShutterBlocked}
+              >
+                <Text style={scannerStyles.arToggleText}>
+                  {arEnabled ? 'AR 3D' : '2D'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <TouchableOpacity
@@ -301,7 +444,10 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           </TouchableOpacity>
         </View>
 
-        <ScanReticle statusMessage={statusMessage} />
+        <ScanReticle
+          statusMessage={effectiveStatusMessage}
+          arTelemetry={isArActive ? arTelemetry || { active: true } : null}
+        />
 
         <View style={scannerStyles.bottomControls}>
           <TouchableOpacity
@@ -355,13 +501,12 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         <ScanResultSheet
           analysisResult={analysisResult}
           avgConfidence={avgConfidence}
+          arMeasurementSummary={arMeasurementSummary}
+          measurementByCode={measurementByCode}
           healthConditions={user.healthConditions || ''}
           allergies={user.allergies || ''}
           onSaveMeal={handleSaveMeal}
-          onCancel={() => {
-            setAnalysisResult(null);
-            setStatusMessage('🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)');
-          }}
+          onCancel={handleResetScan}
           isSaving={isSaving}
         />
       )}

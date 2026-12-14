@@ -12,9 +12,39 @@ const MEAL_TYPES = [
   { id: 'DINNER', label: 'Bữa Tối' },
 ];
 
+const AR_SOURCE_BADGE_MAP = {
+  AR_LIDAR_DEPTH: {
+    label: 'AR LiDAR 3D',
+    badgeStyle: 'arSourceBadgeLidar',
+    textStyle: 'arSourceBadgeTextLidar',
+  },
+  AR_CORE_DEPTH: {
+    label: 'AR Depth 3D',
+    badgeStyle: 'arSourceBadgeLidar',
+    textStyle: 'arSourceBadgeTextLidar',
+  },
+  AR_PLANE_DEPTH_ANYTHING: {
+    label: 'AR Depth AI',
+    badgeStyle: 'arSourceBadgeDepthAi',
+    textStyle: 'arSourceBadgeTextDepthAi',
+  },
+  AR_PLANE_GEOMETRIC: {
+    label: 'AR Mặt phẳng 3D',
+    badgeStyle: 'arSourceBadgePlane',
+    textStyle: 'arSourceBadgeTextPlane',
+  },
+  CATALOG_DEFAULT: {
+    label: 'Chế độ 2D',
+    badgeStyle: 'arSourceBadge2d',
+    textStyle: 'arSourceBadgeText2d',
+  },
+};
+
 export function ScanResultSheet({
   analysisResult,
   avgConfidence = 0.92,
+  arMeasurementSummary = null,
+  measurementByCode = null,
   healthConditions = '',
   allergies = '',
   onSaveMeal,
@@ -59,6 +89,9 @@ export function ScanResultSheet({
   const runningMins = Math.ceil(adjKcal / 10);
 
   const confidencePercent = Math.round((avgConfidence || 0.92) * 100);
+  const arBadgeConfig = arMeasurementSummary?.primarySource
+    ? AR_SOURCE_BADGE_MAP[arMeasurementSummary.primarySource] || null
+    : null;
 
   const handleSave = () => {
     const mealPayload = {
@@ -122,6 +155,19 @@ export function ScanResultSheet({
                 Độ chuẩn xác {confidencePercent}%
               </Text>
             </View>
+            {arBadgeConfig ? (
+              <View
+                testID="scan-ar-source-badge"
+                style={[
+                  scannerStyles.arSourceBadge,
+                  scannerStyles[arBadgeConfig.badgeStyle],
+                ]}
+              >
+                <Text style={scannerStyles[arBadgeConfig.textStyle]}>
+                  {arBadgeConfig.label}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
       </View>
@@ -189,6 +235,11 @@ export function ScanResultSheet({
             const itemC = Math.round((c.carbGrams || 15) * portion);
             const itemF = Math.round((c.fatGrams || 5) * portion);
 
+            const arMetric = measurementByCode?.[c.foodCode] || null;
+            const hasArDimensions =
+              arMetric &&
+              (arMetric.footprintAreaCm2 > 0 || arMetric.estimatedHeightCm > 0);
+
             return (
               <View
                 key={c.foodCode}
@@ -219,6 +270,19 @@ export function ScanResultSheet({
                     <Text style={scannerStyles.compSub}>
                       {itemWeight}g • Đạm {itemP}g | Carb {itemC}g | Béo {itemF}g
                     </Text>
+                    {hasArDimensions ? (
+                      <Text style={scannerStyles.compArMeta}>
+                        {arMetric.footprintAreaCm2 > 0
+                          ? `Diện tích ${Math.round(arMetric.footprintAreaCm2)} cm²`
+                          : ''}
+                        {arMetric.footprintAreaCm2 > 0 && arMetric.estimatedHeightCm > 0
+                          ? ' • '
+                          : ''}
+                        {arMetric.estimatedHeightCm > 0
+                          ? `Cao ~${arMetric.estimatedHeightCm.toFixed(1)} cm`
+                          : ''}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
                 <Text style={scannerStyles.compKcalText}>{itemKcal} kcal</Text>
