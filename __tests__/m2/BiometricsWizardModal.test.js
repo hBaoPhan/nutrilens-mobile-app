@@ -65,14 +65,17 @@ describe('Module 2: BiometricsWizardModal 5-Step Flow', () => {
     await fireEvent.press(screen.getByTestId('wizard-weight-plus'));
     await fireEvent.press(screen.getByTestId('wizard-btn-next'));
 
-    // Step 4: Goal & Activity -> Calculate & Sync
+    // Step 4: Goal & Activity -> Live auto-calculated calorie preview visible -> Calculate & Sync
     await fireEvent.press(screen.getByTestId('wizard-goal-LOSE_WEIGHT'));
     await fireEvent.press(screen.getByTestId('wizard-act-MODERATE'));
+    expect(screen.getByTestId('wizard-live-estimate')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('wizard-btn-calculate'));
 
-    // Step 5: Celebration summary rendered
+    // Step 5: Clinical Blueprint summary rendered (Calorie target, Water goal & Macros)
     const summary = await screen.findByTestId('wizard-step5-summary');
     expect(summary).toBeTruthy();
+    expect(screen.getByTestId('wizard-summary-cal-target')).toBeTruthy();
+    expect(screen.getByText('Mục tiêu Nước')).toBeTruthy();
     expect(global.fetch).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByTestId('wizard-btn-start-app'));

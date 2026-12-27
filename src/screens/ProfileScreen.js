@@ -195,8 +195,11 @@ export function ProfileScreen({ onOpenWizard }) {
         weightKg,
       });
       setRegPassword('');
-      Alert.alert('Thành công', 'Tạo tài khoản thành công!');
-      if (onOpenWizard) onOpenWizard();
+      if (onOpenWizard) {
+        onOpenWizard();
+      } else {
+        Alert.alert('Thành công', 'Tạo tài khoản thành công!');
+      }
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -1060,7 +1063,7 @@ export function ProfileScreen({ onOpenWizard }) {
                           { color: colors.textSecondary },
                         ]}
                       >
-                        Mục tiêu Calo (Tự tính)
+                        Mục tiêu Calo
                       </Text>
                       <View
                         testID="auto-calorie-goal-preview"
