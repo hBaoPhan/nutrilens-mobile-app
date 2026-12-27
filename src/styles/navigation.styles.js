@@ -12,37 +12,39 @@ export const navigationStyles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     backgroundColor: COLORS.card,
-    height: 66,
+    minHeight: 70,
     width: '100%',
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 10,
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    ...SHADOWS.card,
   },
   navItem: {
     flex: 1,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   navLabel: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
     color: COLORS.textMuted,
-    marginTop: 2,
+    marginTop: 3,
   },
   navLabelActive: {
-    color: COLORS.primary,
+    color: COLORS.text,
     fontWeight: '800',
   },
   activeDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: COLORS.primary,
-    marginTop: 2,
+    marginTop: 3,
   },
   fabSlot: {
     flex: 1,
@@ -50,28 +52,28 @@ export const navigationStyles = StyleSheet.create({
   },
   fabContainer: {
     position: 'absolute',
-    top: -24,
+    top: -22,
     alignItems: 'center',
   },
   fabBtn: {
     width: 58,
     height: 58,
-    borderRadius: 29,
+    borderRadius: 20,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
-    borderColor: COLORS.card,
+    borderColor: COLORS.background,
     ...SHADOWS.elevated,
   },
   fabLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
-    color: COLORS.primary,
+    color: COLORS.text,
     marginTop: 2,
   },
 
-  // More Settings Modal
+  // Modal fallback tokens
   modalBackdrop: {
     flex: 1,
     backgroundColor: COLORS.overlay,
@@ -85,6 +87,8 @@ export const navigationStyles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.xxl,
     padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     ...SHADOWS.modal,
   },
   modalTitle: {
@@ -100,7 +104,7 @@ export const navigationStyles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   modalInfoLine: {
-    fontSize: 12,
+    fontSize: 13,
     color: COLORS.textSecondary,
     lineHeight: 20,
   },
@@ -115,13 +119,13 @@ export const navigationStyles = StyleSheet.create({
     marginBottom: 8,
   },
   modalMenuText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: COLORS.primaryDark,
   },
   modalCloseBtn: {
     marginTop: SPACING.sm,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
     paddingVertical: 12,
     borderRadius: RADIUS.lg,
     alignItems: 'center',
@@ -129,6 +133,6 @@ export const navigationStyles = StyleSheet.create({
   modalCloseBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.textWhite,
+    color: COLORS.textInverse,
   },
 });

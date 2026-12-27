@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { COLORS, SPACING, RADIUS, SHADOWS } from './theme';
+import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const commonStyles = StyleSheet.create({
   container: {
@@ -11,22 +11,26 @@ export const commonStyles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
-    paddingBottom: 100, // Clearance for bottom nav bar
+    paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.sm,
+    paddingBottom: 108, // Safe clearance above 5-slot BottomNavBar + AR FAB
   },
   card: {
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.xl,
     padding: SPACING.base,
-    marginBottom: SPACING.base,
+    marginBottom: SPACING.md,
     ...SHADOWS.card,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: -0.2,
     color: COLORS.text,
     marginBottom: SPACING.sm,
+  },
+  tabularNumber: {
+    ...TYPOGRAPHY.tabularNums,
   },
   rowBetween: {
     flexDirection: 'row',
@@ -39,29 +43,32 @@ export const commonStyles = StyleSheet.create({
   },
   badge: {
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: RADIUS.sm,
   },
   badgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   btnPrimary: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
+    minHeight: 46,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.xl,
     borderRadius: RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
+    gap: 8,
   },
   btnPrimaryText: {
-    color: COLORS.textWhite,
+    color: COLORS.textInverse,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   btnSecondary: {
     backgroundColor: COLORS.cardMuted,
+    minHeight: 44,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS.lg,
@@ -71,25 +78,26 @@ export const commonStyles = StyleSheet.create({
   btnSecondaryText: {
     color: COLORS.textSecondary,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   input: {
     backgroundColor: COLORS.cardMuted,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.base,
     paddingVertical: SPACING.md,
-    fontSize: 14,
+    minHeight: 46,
+    fontSize: 15,
     color: COLORS.text,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.textSecondary,
     marginBottom: 6,
   },
   inputGroup: {
-    marginBottom: SPACING.base,
+    marginBottom: SPACING.md,
   },
 });

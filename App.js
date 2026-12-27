@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { ConfigProvider } from './src/context/ConfigContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { NutritionProvider } from './src/context/NutritionContext';
@@ -28,6 +30,7 @@ function MainApp() {
 
   const { isAuthenticated } = useAuth();
   const { openDrawer } = useChatbot();
+  const { isDark, colors } = useTheme();
 
   // Require authentication before opening Food Scanner (mirrors Unity commit bce5df8)
   const handleRequestOpenScanner = () => {
@@ -39,8 +42,8 @@ function MainApp() {
   };
 
   return (
-    <View style={appStyles.container}>
-      <StatusBar style="dark" backgroundColor="#F8FAF8" />
+    <View style={[appStyles.container, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} />
 
       {/* Active Screen */}
       <View style={appStyles.screenContainer}>
@@ -79,23 +82,51 @@ function MainApp() {
         onRequestClose={() => setIsScannerAuthGateOpen(false)}
       >
         <View style={appStyles.authGateBackdrop}>
-          <View style={appStyles.authGateCard} testID="scanner-auth-gate-modal">
-            <Text style={appStyles.errorEmoji}>📸</Text>
-            <Text style={appStyles.errorTitle}>Đăng Nhập Để Quét Món Ăn</Text>
-            <Text style={appStyles.errorMessage}>
+          <View
+            style={[
+              appStyles.authGateCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            testID="scanner-auth-gate-modal"
+          >
+            <View
+              style={[
+                appStyles.errorIconBadge,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <Ionicons name="scan-outline" size={30} color={colors.primary} />
+            </View>
+            <Text style={[appStyles.errorTitle, { color: colors.text }]}>
+              Đăng Nhập Để Quét Món Ăn
+            </Text>
+            <Text style={[appStyles.errorMessage, { color: colors.textMuted }]}>
               Vui lòng đăng nhập tài khoản để nhận diện món ăn, kiểm tra cảnh báo dị ứng và lưu trực tiếp vào nhật ký dinh dưỡng của bạn.
             </Text>
             <View style={appStyles.authGateActions}>
               <TouchableOpacity
                 testID="scanner-gate-btn-cancel"
-                style={appStyles.authGateCancelBtn}
+                style={[
+                  appStyles.authGateCancelBtn,
+                  { backgroundColor: colors.cardMuted },
+                ]}
                 onPress={() => setIsScannerAuthGateOpen(false)}
               >
-                <Text style={appStyles.authGateCancelText}>Để sau</Text>
+                <Text
+                  style={[
+                    appStyles.authGateCancelText,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Để sau
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 testID="scanner-gate-btn-login"
-                style={appStyles.authGateLoginBtn}
+                style={[
+                  appStyles.authGateLoginBtn,
+                  { backgroundColor: colors.primary },
+                ]}
                 onPress={() => {
                   setIsScannerAuthGateOpen(false);
                   setActiveTab('Profile');
@@ -141,15 +172,17 @@ export default function App() {
   return (
     <ErrorBoundary>
       <SafeAreaProvider>
-        <ConfigProvider>
-          <AuthProvider>
-            <NutritionProvider>
-              <ChatbotProvider>
-                <MainApp />
-              </ChatbotProvider>
-            </NutritionProvider>
-          </AuthProvider>
-        </ConfigProvider>
+        <ThemeProvider>
+          <ConfigProvider>
+            <AuthProvider>
+              <NutritionProvider>
+                <ChatbotProvider>
+                  <MainApp />
+                </ChatbotProvider>
+              </NutritionProvider>
+            </AuthProvider>
+          </ConfigProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </ErrorBoundary>
   );
