@@ -266,7 +266,10 @@ export function ProfileScreen({ onOpenWizard }) {
       style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
     >
       <ScrollView
-        contentContainerStyle={commonStyles.scrollContent}
+        contentContainerStyle={[
+          commonStyles.scrollContent,
+          profileStyles.scrollContentWithFabClearance,
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {!isAuthenticated ? (
@@ -563,7 +566,7 @@ export function ProfileScreen({ onOpenWizard }) {
           </View>
         ) : (
           <View>
-            {/* 1. Profile Identity Header + Account Actions + Light/Dark Switch */}
+            {/* 1. Compact Profile Identity Card + Account Actions */}
             <View
               style={[
                 profileStyles.profileHeaderCard,
@@ -688,51 +691,6 @@ export function ProfileScreen({ onOpenWizard }) {
                   </Text>
                 </TouchableOpacity>
               </View>
-
-              {/* Light / Dark Mode Switch */}
-              <View
-                style={[
-                  profileStyles.themeToggleRow,
-                  { borderTopColor: colors.borderLight },
-                ]}
-              >
-                <View style={profileStyles.themeToggleLeft}>
-                  <Ionicons
-                    name={isDark ? 'moon' : 'sunny'}
-                    size={17}
-                    color={colors.primary}
-                  />
-                  <Text
-                    style={[
-                      profileStyles.themeToggleLabel,
-                      { color: colors.text },
-                    ]}
-                  >
-                    Giao diện hiển thị
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  testID="btn-toggle-theme"
-                  style={[
-                    profileStyles.themeToggleBtn,
-                    {
-                      backgroundColor: colors.cardMuted,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={toggleTheme}
-                  activeOpacity={0.75}
-                >
-                  <Text
-                    style={[
-                      profileStyles.themeToggleBtnText,
-                      { color: colors.text },
-                    ]}
-                  >
-                    {isDark ? 'Chế độ Tối' : 'Chế độ Sáng'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
             </View>
 
             {formError ? (
@@ -768,114 +726,137 @@ export function ProfileScreen({ onOpenWizard }) {
                     profileStyles.formTitleInline,
                     { color: colors.text },
                   ]}
+                  numberOfLines={1}
                 >
-                  Chỉ Số & Mục Tiêu Hàng Ngày
+                  Chỉ Số & Mục Tiêu
                 </Text>
-                <Text
+                <View
                   style={[
-                    profileStyles.goalTagText,
-                    { color: colors.success },
+                    profileStyles.goalBadgePill,
+                    { backgroundColor: colors.successBg },
                   ]}
                 >
-                  {goalLabel}
-                </Text>
+                  <Text
+                    style={[
+                      profileStyles.goalTagText,
+                      { color: colors.success },
+                    ]}
+                  >
+                    {goalLabel}
+                  </Text>
+                </View>
               </View>
 
               {!isEditingBiometrics ? (
                 <View>
-                  <View style={profileStyles.targetsGrid}>
-                    <View
-                      style={[
-                        profileStyles.targetMetricBox,
-                        { backgroundColor: colors.cardMuted },
-                      ]}
-                    >
-                      <Text
+                  <View style={profileStyles.targetsRowsWrap}>
+                    {/* Row 1: Primary daily targets (Calories & Water) */}
+                    <View style={profileStyles.targetsRow}>
+                      <View
                         style={[
-                          profileStyles.targetMetricLabel,
-                          { color: colors.textMuted },
+                          profileStyles.targetMetricBox,
+                          { backgroundColor: colors.cardMuted },
                         ]}
                       >
-                        BMR / TDEE
-                      </Text>
-                      <Text
+                        <Text
+                          style={[
+                            profileStyles.targetMetricLabel,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          Mục tiêu Calo
+                        </Text>
+                        <Text
+                          style={[
+                            profileStyles.targetMetricValue,
+                            { color: colors.primary },
+                          ]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                        >
+                          {nutritionTargets.goalKcal.toLocaleString()} kcal
+                        </Text>
+                      </View>
+                      <View
                         style={[
-                          profileStyles.targetMetricValue,
-                          { color: colors.text },
+                          profileStyles.targetMetricBox,
+                          { backgroundColor: colors.cardMuted },
                         ]}
                       >
-                        {nutritionTargets.bmr.toLocaleString()} /{' '}
-                        {nutritionTargets.tdee.toLocaleString()}
-                      </Text>
+                        <Text
+                          style={[
+                            profileStyles.targetMetricLabel,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          Mục tiêu Nước
+                        </Text>
+                        <Text
+                          style={[
+                            profileStyles.targetMetricValue,
+                            { color: colors.water },
+                          ]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                        >
+                          {nutritionTargets.waterGoalMl.toLocaleString()} ml
+                        </Text>
+                      </View>
                     </View>
-                    <View
-                      style={[
-                        profileStyles.targetMetricBox,
-                        { backgroundColor: colors.cardMuted },
-                      ]}
-                    >
-                      <Text
+
+                    {/* Row 2: Metabolic baseline & body biometrics */}
+                    <View style={profileStyles.targetsRow}>
+                      <View
                         style={[
-                          profileStyles.targetMetricLabel,
-                          { color: colors.textMuted },
+                          profileStyles.targetMetricBox,
+                          { backgroundColor: colors.cardMuted },
                         ]}
                       >
-                        Mục tiêu Calo
-                      </Text>
-                      <Text
+                        <Text
+                          style={[
+                            profileStyles.targetMetricLabel,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          BMR / TDEE
+                        </Text>
+                        <Text
+                          style={[
+                            profileStyles.targetMetricValue,
+                            { color: colors.text },
+                          ]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                        >
+                          {nutritionTargets.bmr.toLocaleString()} /{' '}
+                          {nutritionTargets.tdee.toLocaleString()}
+                        </Text>
+                      </View>
+                      <View
                         style={[
-                          profileStyles.targetMetricValue,
-                          { color: colors.primary },
+                          profileStyles.targetMetricBox,
+                          { backgroundColor: colors.cardMuted },
                         ]}
                       >
-                        {nutritionTargets.goalKcal.toLocaleString()} kcal
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        profileStyles.targetMetricBox,
-                        { backgroundColor: colors.cardMuted },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          profileStyles.targetMetricLabel,
-                          { color: colors.textMuted },
-                        ]}
-                      >
-                        Mục tiêu Nước
-                      </Text>
-                      <Text
-                        style={[
-                          profileStyles.targetMetricValue,
-                          { color: colors.water },
-                        ]}
-                      >
-                        {nutritionTargets.waterGoalMl.toLocaleString()} ml
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        profileStyles.targetMetricBox,
-                        { backgroundColor: colors.cardMuted },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          profileStyles.targetMetricLabel,
-                          { color: colors.textMuted },
-                        ]}
-                      >
-                        Thể trạng
-                      </Text>
-                      <Text
-                        style={[
-                          profileStyles.targetMetricValue,
-                          { color: colors.text },
-                        ]}
-                      >
-                        {weightKg}kg • {heightCm}cm • {age}t
-                      </Text>
+                        <Text
+                          style={[
+                            profileStyles.targetMetricLabel,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          Thể trạng
+                        </Text>
+                        <Text
+                          style={[
+                            profileStyles.targetMetricValueCompact,
+                            { color: colors.text },
+                          ]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                        >
+                          {weightKg}kg • {heightCm}cm • {age}t
+                        </Text>
+                      </View>
                     </View>
                   </View>
 
@@ -888,11 +869,19 @@ export function ProfileScreen({ onOpenWizard }) {
                     >
                       <Text
                         style={[
-                          profileStyles.targetMacroText,
+                          profileStyles.targetMacroLabel,
                           { color: colors.protein },
                         ]}
                       >
-                        Đạm {nutritionTargets.macros.proteinG}g
+                        Đạm
+                      </Text>
+                      <Text
+                        style={[
+                          profileStyles.targetMacroValue,
+                          { color: colors.protein },
+                        ]}
+                      >
+                        {nutritionTargets.macros.proteinG}g
                       </Text>
                     </View>
                     <View
@@ -903,11 +892,19 @@ export function ProfileScreen({ onOpenWizard }) {
                     >
                       <Text
                         style={[
-                          profileStyles.targetMacroText,
+                          profileStyles.targetMacroLabel,
                           { color: colors.carbs },
                         ]}
                       >
-                        Tinh bột {nutritionTargets.macros.carbsG}g
+                        Tinh bột
+                      </Text>
+                      <Text
+                        style={[
+                          profileStyles.targetMacroValue,
+                          { color: colors.carbs },
+                        ]}
+                      >
+                        {nutritionTargets.macros.carbsG}g
                       </Text>
                     </View>
                     <View
@@ -918,11 +915,19 @@ export function ProfileScreen({ onOpenWizard }) {
                     >
                       <Text
                         style={[
-                          profileStyles.targetMacroText,
+                          profileStyles.targetMacroLabel,
                           { color: colors.fat },
                         ]}
                       >
-                        Chất béo {nutritionTargets.macros.fatG}g
+                        Chất béo
+                      </Text>
+                      <Text
+                        style={[
+                          profileStyles.targetMacroValue,
+                          { color: colors.fat },
+                        ]}
+                      >
+                        {nutritionTargets.macros.fatG}g
                       </Text>
                     </View>
                   </View>
@@ -1369,21 +1374,80 @@ export function ProfileScreen({ onOpenWizard }) {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              testID="btn-logout"
+            {/* 4. Settings & Account Card (Theme Switch + Logout) */}
+            <View
+              testID="profile-settings-card"
               style={[
-                profileStyles.logoutBtn,
-                { backgroundColor: colors.dangerLight },
+                profileStyles.formCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
               ]}
-              onPress={handleConfirmLogout}
-              activeOpacity={0.8}
             >
-              <Text
-                style={[profileStyles.logoutBtnText, { color: colors.danger }]}
-              >
-                Đăng Xuất Tài Khoản
+              <Text style={[profileStyles.formTitle, { color: colors.text }]}>
+                Cài Đặt & Tài Khoản
               </Text>
-            </TouchableOpacity>
+
+              <View style={profileStyles.themeToggleRow}>
+                <View style={profileStyles.themeToggleLeft}>
+                  <Ionicons
+                    name={isDark ? 'moon' : 'sunny'}
+                    size={17}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[
+                      profileStyles.themeToggleLabel,
+                      { color: colors.text },
+                    ]}
+                  >
+                    Giao diện hiển thị
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  testID="btn-toggle-theme"
+                  style={[
+                    profileStyles.themeToggleBtn,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={toggleTheme}
+                  activeOpacity={0.75}
+                >
+                  <Text
+                    style={[
+                      profileStyles.themeToggleBtnText,
+                      { color: colors.text },
+                    ]}
+                  >
+                    {isDark ? 'Chế độ Tối' : 'Chế độ Sáng'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View
+                style={[
+                  profileStyles.settingsDivider,
+                  { backgroundColor: colors.borderLight },
+                ]}
+              />
+
+              <TouchableOpacity
+                testID="btn-logout"
+                style={[
+                  profileStyles.logoutBtn,
+                  { backgroundColor: colors.dangerLight },
+                ]}
+                onPress={handleConfirmLogout}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[profileStyles.logoutBtnText, { color: colors.danger }]}
+                >
+                  Đăng Xuất Tài Khoản
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
       </ScrollView>

@@ -2,6 +2,10 @@ import { StyleSheet } from 'react-native';
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const profileStyles = StyleSheet.create({
+  scrollContentWithFabClearance: {
+    paddingBottom: 128,
+  },
+
   // Profile Header Card
   profileHeaderCard: {
     backgroundColor: COLORS.card,
@@ -64,15 +68,18 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.warning,
   },
 
-  // Theme Mode Row
+  // Settings & Theme Mode Row (Block 4)
   themeToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: SPACING.md,
-    paddingTop: SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    gap: 10,
+    paddingVertical: 2,
+  },
+  settingsDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginVertical: SPACING.md,
   },
   themeToggleLeft: {
     flexDirection: 'row',
@@ -141,6 +148,7 @@ export const profileStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: SPACING.md,
   },
   formTitle: {
@@ -150,9 +158,18 @@ export const profileStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   formTitleInline: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 17,
     fontWeight: '800',
     color: COLORS.text,
+  },
+  goalBadgePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.successBg,
+    flexShrink: 0,
   },
   goalTagText: {
     fontSize: 12,
@@ -301,8 +318,6 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: SPACING.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.base,
   },
   logoutBtnText: {
     color: COLORS.danger,
@@ -368,25 +383,28 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.textInverse,
   },
 
-  // Nutrition Targets Summary Grid & Account Quick Actions
-  targetsGrid: {
+  // Nutrition Targets Summary Grid (Explicit 2x2 Rows) & Account Quick Actions
+  targetsRowsWrap: {
+    gap: 10,
+    marginBottom: SPACING.md,
+  },
+  targetsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: SPACING.sm,
+    gap: 10,
   },
   targetMetricBox: {
-    width: '48.5%',
+    flex: 1,
+    minWidth: 0,
     backgroundColor: COLORS.cardMuted,
     borderRadius: RADIUS.lg,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: SPACING.md,
   },
   targetMetricLabel: {
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.textMuted,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   targetMetricValue: {
     fontSize: 15,
@@ -394,20 +412,34 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.text,
     ...TYPOGRAPHY.tabularNums,
   },
+  targetMetricValueCompact: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
+  },
   targetMacroRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 4,
+    marginTop: 2,
   },
   targetMacroPill: {
     flex: 1,
-    borderRadius: RADIUS.md,
-    paddingVertical: 8,
+    minWidth: 0,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  targetMacroText: {
-    fontSize: 12,
-    fontWeight: '800',
+  targetMacroLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  targetMacroValue: {
+    fontSize: 15,
+    fontWeight: '900',
     ...TYPOGRAPHY.tabularNums,
   },
   accountActionsRow: {
