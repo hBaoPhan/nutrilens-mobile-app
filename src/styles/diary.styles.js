@@ -1,98 +1,139 @@
 import { StyleSheet } from 'react-native';
-import { COLORS, SPACING, RADIUS, SHADOWS } from './theme';
+import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const diaryStyles = StyleSheet.create({
+  // Top Bar with Calendar Trigger
+  diaryTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.base,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.xs,
+  },
+  diaryTopTitle: {
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    color: COLORS.text,
+  },
+  calendarTriggerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.card,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  calendarTriggerText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
+  },
+
   // Date Strip
   dateStripContainer: {
     paddingVertical: SPACING.sm,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.xs,
   },
   dateStripContent: {
-    paddingHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.base,
     gap: 8,
   },
   dateItem: {
-    width: 58,
-    height: 72,
-    borderRadius: RADIUS.lg,
+    width: 54,
+    height: 68,
+    borderRadius: RADIUS.xl,
     backgroundColor: COLORS.card,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: COLORS.border,
-    ...SHADOWS.card,
   },
   dateItemSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primaryDark,
+    backgroundColor: COLORS.surfaceInverse,
+    borderColor: COLORS.surfaceInverse,
   },
   dateItemDayName: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.textMuted,
     textTransform: 'uppercase',
   },
   dateItemDayNameSelected: {
-    color: '#CCFBF1',
+    color: COLORS.textInverseMuted,
   },
   dateItemDayNumber: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
     color: COLORS.text,
     marginTop: 2,
+    ...TYPOGRAPHY.tabularNums,
   },
   dateItemDayNumberSelected: {
-    color: COLORS.textWhite,
+    color: COLORS.textInverse,
   },
   todayIndicator: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.accent,
-    marginTop: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: COLORS.primary,
+    marginTop: 4,
   },
 
-  // Meal Filter Tabs
+  // Segmented Meal Filter Tabs
   filterContainer: {
     flexDirection: 'row',
-    paddingHorizontal: SPACING.lg,
-    gap: 8,
-    marginBottom: SPACING.base,
+    marginHorizontal: SPACING.base,
+    padding: 4,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.cardMuted,
+    gap: 4,
+    marginBottom: SPACING.md,
   },
   filterTab: {
     flex: 1,
+    minHeight: 38,
     paddingVertical: 8,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.cardMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
   filterTabActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   filterTabText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.textMuted,
   },
   filterTabTextActive: {
-    color: COLORS.textWhite,
+    color: COLORS.text,
+    fontWeight: '800',
   },
 
-  // Meal Log Card
+  // Meal Log Card (With Fixed Top Identity Ribbon)
   mealCard: {
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.xl,
     padding: SPACING.base,
     marginBottom: SPACING.md,
-    ...SHADOWS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderTopWidth: 3,
   },
   mealHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: SPACING.sm,
-    paddingBottom: SPACING.xs,
+    paddingBottom: SPACING.sm,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
   },
@@ -101,18 +142,26 @@ export const diaryStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  mealHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   mealTypeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: RADIUS.sm,
   },
   mealTypeBadgeText: {
     fontSize: 11,
     fontWeight: '800',
+    color: COLORS.textWhite,
   },
   mealTimeText: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '600',
     color: COLORS.textMuted,
+    ...TYPOGRAPHY.tabularNums,
   },
   mealDeleteBtn: {
     padding: 4,
@@ -122,24 +171,23 @@ export const diaryStyles = StyleSheet.create({
   dishRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 4,
+    marginVertical: 5,
     gap: 10,
-  },
-  dishEmoji: {
-    fontSize: 24,
   },
   dishInfo: {
     flex: 1,
+    minWidth: 0,
   },
   dishTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
   },
   dishMetrics: {
     fontSize: 13,
     color: COLORS.textMuted,
     marginTop: 2,
+    ...TYPOGRAPHY.tabularNums,
   },
 
   // Summary Metrics inside Card
@@ -151,27 +199,35 @@ export const diaryStyles = StyleSheet.create({
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
     borderTopColor: COLORS.borderLight,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   cardKcalTotal: {
     fontSize: 16,
     fontWeight: '900',
     color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
   },
   macroPillsRow: {
     flexDirection: 'row',
     gap: 6,
+    flexWrap: 'wrap',
   },
   macroPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: RADIUS.sm,
   },
+  macroPillLarge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
   macroPillText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
+    ...TYPOGRAPHY.tabularNums,
   },
 
   // Burn Exercise Footer
@@ -180,58 +236,72 @@ export const diaryStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginTop: SPACING.sm,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: COLORS.successBg,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: RADIUS.md,
   },
+  exerciseFooterSpaced: {
+    marginVertical: SPACING.base,
+  },
   exerciseText: {
-    fontSize: 11,
-    color: '#15803D',
-    fontWeight: '600',
+    fontSize: 12,
+    color: COLORS.success,
+    fontWeight: '700',
+    flex: 1,
+    ...TYPOGRAPHY.tabularNums,
   },
 
-  // Empty State
+  // Empty State (Vector Badge)
   emptyCard: {
     backgroundColor: COLORS.card,
-    borderRadius: RADIUS.xl,
+    borderRadius: RADIUS.xxl,
     padding: SPACING.xl,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: SPACING.lg,
+    marginTop: SPACING.md,
     ...SHADOWS.card,
   },
-  emptyEmoji: {
-    fontSize: 48,
+  emptyIconBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.cardMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: SPACING.md,
   },
   emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '800',
     color: COLORS.text,
     marginBottom: 6,
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.textMuted,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 20,
     marginBottom: SPACING.lg,
   },
   emptyActionBtn: {
     backgroundColor: COLORS.primary,
+    minHeight: 46,
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   emptyActionBtnText: {
     color: COLORS.textWhite,
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
   },
 
-  // Food Detail Modal
+  // Modals (Food Detail & Meal Edit)
   modalBackdrop: {
     flex: 1,
     backgroundColor: COLORS.overlay,
@@ -242,12 +312,13 @@ export const diaryStyles = StyleSheet.create({
     borderTopLeftRadius: RADIUS.xxl,
     borderTopRightRadius: RADIUS.xxl,
     padding: SPACING.xl,
-    maxHeight: '85%',
+    maxHeight: '88%',
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
   },
-  modalHeroEmoji: {
-    fontSize: 64,
-    textAlign: 'center',
-    marginBottom: SPACING.sm,
+  modalHeroBadgeWrap: {
+    alignItems: 'center',
+    marginBottom: SPACING.md,
   },
   modalTitle: {
     fontSize: 20,
@@ -257,10 +328,11 @@ export const diaryStyles = StyleSheet.create({
     marginBottom: 4,
   },
   modalSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.textMuted,
     textAlign: 'center',
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.base,
+    ...TYPOGRAPHY.tabularNums,
   },
   portionSliderContainer: {
     marginVertical: SPACING.md,
@@ -282,69 +354,37 @@ export const diaryStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: COLORS.primary,
+    ...TYPOGRAPHY.tabularNums,
   },
   portionButtonsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 8,
-    gap: 8,
+    gap: 6,
   },
   portionBtn: {
     flex: 1,
+    minHeight: 40,
     paddingVertical: 8,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.card,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   portionBtnActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
+    borderColor: COLORS.surfaceInverse,
   },
   portionBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textSecondary,
+    ...TYPOGRAPHY.tabularNums,
   },
   portionBtnTextActive: {
-    color: COLORS.textWhite,
-  },
-
-  // Diary Top Bar with Calendar Trigger
-  diaryTopBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-    paddingBottom: 2,
-  },
-  diaryTopTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  calendarTriggerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.primarySoft,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: COLORS.primaryLight,
-  },
-  calendarTriggerText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primaryDark,
-  },
-  mealHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    color: COLORS.textInverse,
   },
 
   // Full-Month Calendar Date Picker Modal
@@ -361,6 +401,8 @@ export const diaryStyles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.xxl,
     padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     ...SHADOWS.modal,
   },
   calendarHeader: {
@@ -370,22 +412,17 @@ export const diaryStyles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   calendarTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '800',
     color: COLORS.text,
   },
   calendarNavBtn: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.cardMuted,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  calendarNavBtnText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: COLORS.text,
   },
   calendarWeekRow: {
     flexDirection: 'row',
@@ -394,7 +431,7 @@ export const diaryStyles = StyleSheet.create({
   calendarWeekText: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.textMuted,
   },
@@ -414,15 +451,16 @@ export const diaryStyles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   calendarCellSelected: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
   },
   calendarCellText: {
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
   },
   calendarCellTextSelected: {
-    color: COLORS.textWhite,
+    color: COLORS.textInverse,
   },
   calendarGoalDot: {
     width: 6,
@@ -443,7 +481,7 @@ export const diaryStyles = StyleSheet.create({
     gap: 6,
   },
   calendarLegendText: {
-    fontSize: 11,
+    fontSize: 12,
     color: COLORS.textMuted,
     fontWeight: '600',
   },
@@ -453,27 +491,31 @@ export const diaryStyles = StyleSheet.create({
   },
   calendarSecondaryBtn: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: 10,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.cardMuted,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   calendarSecondaryBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: COLORS.textSecondary,
   },
   calendarPrimaryBtn: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: 10,
     borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   calendarPrimaryBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textWhite,
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.textInverse,
   },
 
   // Edit Meal Log Modal
@@ -490,26 +532,30 @@ export const diaryStyles = StyleSheet.create({
   },
   editDeleteBtn: {
     flex: 1,
+    minHeight: 46,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.dangerLight,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   editDeleteBtnText: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#DC2626',
+    fontWeight: '800',
+    color: COLORS.danger,
   },
   editSaveBtn: {
     flex: 2,
+    minHeight: 46,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.success,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   editSaveBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textWhite,
   },
   editCancelBtn: {
@@ -518,8 +564,8 @@ export const diaryStyles = StyleSheet.create({
     alignItems: 'center',
   },
   editCancelBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
     color: COLORS.textMuted,
   },
 });
