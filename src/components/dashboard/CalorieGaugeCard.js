@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import Svg, { Path, Circle } from 'react-native-svg';
+import Svg, { Path, Line } from 'react-native-svg';
+import { useTheme } from '../../context/ThemeContext';
 import { homeStyles } from '../../styles/home.styles';
-import { COLORS } from '../../styles/theme';
 
 export function CalorieGaugeCard({
   consumedKcal = 0,
@@ -10,64 +10,127 @@ export function CalorieGaugeCard({
   remainingKcal = 2000,
   progressPercent = 0,
   onPress,
+  children,
 }) {
-  // Arc parameters for semi-circular gauge
-  const radius = 70;
+  const { colors } = useTheme();
+
+  // Semicircular Volumetric Calibration Arc
+  const radius = 86;
   const strokeWidth = 14;
-  const center = 100;
-  // Circumference of semi-circle: PI * radius
+  const cx = 120;
+  const cy = 108;
   const arcLength = Math.PI * radius;
   const clampedPercent = Math.min(100, Math.max(0, progressPercent));
   const strokeDashoffset = arcLength * (1 - clampedPercent / 100);
+  const d = `M ${cx - radius} ${cy} A ${radius} ${radius} 0 0 1 ${cx + radius} ${cy}`;
 
-  // SVG arc path from 180° to 0°
-  const d = `M ${center - radius} ${center} A ${radius} ${radius} 0 0 1 ${center + radius} ${center}`;
+  const isOver = dailyGoal > 0 && consumedKcal > dailyGoal;
+  const statusLabel =
+    dailyGoal <= 0
+      ? 'Chưa đặt mục tiêu'
+      : isOver
+        ? `Vượt mức • ${clampedPercent}%`
+        : `Đúng tiến độ • ${clampedPercent}%`;
+
+  // 5 calibration tick lines along the 180-degree arc
+  const tickAngles = [180, 135, 90, 45, 0];
+  const ticks = tickAngles.map((deg) => {
+    const rad = (deg * Math.PI) / 180;
+    const outerR = radius;
+    const innerR = radius - 9;
+    return {
+      deg,
+      x1: cx + Math.cos(rad) * outerR,
+      y1: cy - Math.sin(rad) * outerR,
+      x2: cx + Math.cos(rad) * innerR,
+      y2: cy - Math.sin(rad) * innerR,
+    };
+  });
 
   return (
     <TouchableOpacity
-      style={homeStyles.gaugeCard}
+      style={[
+        homeStyles.gaugeCard,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
       onPress={onPress}
-      activeOpacity={0.9}
+      activeOpacity={0.92}
+      testID="home-calorie-gauge-card"
     >
+      <View style={homeStyles.gaugeTopRow}>
+        <Text style={[homeStyles.gaugeTopTitle, { color: colors.textMuted }]}>
+          Năng Lượng Còn Lại
+        </Text>
+        <View
+          style={[
+            homeStyles.gaugeStatusPill,
+            { backgroundColor: isOver ? colors.primarySoft : colors.successBg },
+          ]}
+        >
+          <Text
+            style={[
+              homeStyles.gaugeStatusText,
+              { color: isOver ? colors.primary : colors.success },
+            ]}
+          >
+            {statusLabel}
+          </Text>
+        </View>
+      </View>
+
       <View style={homeStyles.gaugeWrapper}>
-        <Svg width={200} height={115} viewBox="0 0 200 120">
-          {/* Background Track Arc */}
+        <Svg width={240} height={120} viewBox="0 0 240 120">
           <Path
             d={d}
             fill="none"
-            stroke="#E2E8F0"
+            stroke={colors.cardMuted}
             strokeWidth={strokeWidth}
             strokeLinecap="round"
           />
-          {/* Progress Arc */}
           <Path
             d={d}
             fill="none"
-            stroke={clampedPercent >= 100 ? COLORS.accent : COLORS.primary}
+            stroke={isOver ? colors.danger : colors.primary}
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={`${arcLength} ${arcLength}`}
             strokeDashoffset={strokeDashoffset}
           />
+          {ticks.map((t) => (
+            <Line
+              key={t.deg}
+              x1={t.x1}
+              y1={t.y1}
+              x2={t.x2}
+              y2={t.y2}
+              stroke={colors.textLight}
+              strokeWidth={1.5}
+              opacity={0.75}
+            />
+          ))}
         </Svg>
 
-        {/* Center Kcal Info Stack */}
         <View style={homeStyles.gaugeCenterInfo}>
-          <Text style={homeStyles.flameIcon}>🔥</Text>
-          <Text style={homeStyles.kcalBigText}>
-            {consumedKcal.toLocaleString()}
+          <Text
+            testID="home-remaining-kcal"
+            style={[homeStyles.kcalBigText, { color: colors.text }]}
+          >
+            {remainingKcal.toLocaleString()}
           </Text>
-          <Text style={homeStyles.kcalSubText}>
-            kcal • Còn lại {remainingKcal.toLocaleString()} kcal
+          <Text style={[homeStyles.kcalSubText, { color: colors.textMuted }]}>
+            kcal còn lại • Đã nạp {consumedKcal.toLocaleString()} / {dailyGoal.toLocaleString()}
           </Text>
         </View>
       </View>
 
-      <View style={homeStyles.kcalGoalBadge}>
-        <Text style={homeStyles.kcalGoalText}>
-          🎯 Mục tiêu: {dailyGoal.toLocaleString()} kcal ({clampedPercent}%)
-        </Text>
-      </View>
+      {children ? (
+        <>
+          <View
+            style={[homeStyles.gaugeDivider, { backgroundColor: colors.borderLight }]}
+          />
+          {children}
+        </>
+      ) : null}
     </TouchableOpacity>
   );
 }

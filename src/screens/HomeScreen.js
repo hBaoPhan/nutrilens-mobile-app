@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import { computeActivityStreak } from '../utils/streakCalculator';
@@ -21,6 +22,7 @@ import { commonStyles } from '../styles/common.styles';
 import { homeStyles } from '../styles/home.styles';
 
 export function HomeScreen({ onNavigateTab }) {
+  const { colors } = useTheme();
   const { user, isAuthenticated } = useAuth();
   const {
     allMealLogs,
@@ -38,7 +40,10 @@ export function HomeScreen({ onNavigateTab }) {
   } = useNutrition();
 
   const streak = useMemo(
-    () => (isAuthenticated ? computeActivityStreak(allMealLogs) : { streakDays: 0, isActiveToday: false }),
+    () =>
+      isAuthenticated
+        ? computeActivityStreak(allMealLogs)
+        : { streakDays: 0, isActiveToday: false },
     [allMealLogs, isAuthenticated]
   );
 
@@ -56,7 +61,9 @@ export function HomeScreen({ onNavigateTab }) {
     : 'Khách';
 
   return (
-    <SafeAreaView style={commonStyles.safeArea}>
+    <SafeAreaView
+      style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         contentContainerStyle={commonStyles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -64,12 +71,14 @@ export function HomeScreen({ onNavigateTab }) {
           <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />
         }
       >
-        {/* 1. Greeting Header Card with Top-Right TikTok Streak Flame */}
+        {/* 1. Greeting Header with Matte Graphite Streak Pill */}
         <View style={homeStyles.headerCard}>
           <View style={homeStyles.headerLeft}>
-            <Text style={homeStyles.greetingTitle}>Xin chào, {displayName} 👋</Text>
-            <Text style={homeStyles.greetingSubtitle}>
-              Theo dõi dinh dưỡng thông minh mỗi ngày
+            <Text style={[homeStyles.greetingTitle, { color: colors.text }]}>
+              Xin chào, {displayName}
+            </Text>
+            <Text style={[homeStyles.greetingSubtitle, { color: colors.textMuted }]}>
+              Theo dõi dinh dưỡng định lượng mỗi ngày
             </Text>
           </View>
           <StreakFlameBadge
@@ -80,20 +89,14 @@ export function HomeScreen({ onNavigateTab }) {
           />
         </View>
 
-        {/* 2. Calorie Gauge Card */}
+        {/* 2. Unified Hero Volumetric Calibration Arc + Macro Breakdown */}
         <CalorieGaugeCard
           consumedKcal={dailySummary.consumedKcal}
           dailyGoal={dailySummary.dailyGoal}
           remainingKcal={dailySummary.remainingKcal}
           progressPercent={dailySummary.progressPercent}
           onPress={() => onNavigateTab && onNavigateTab('Diary')}
-        />
-
-        {/* 3. Nutrition Macro Breakdown Row */}
-        <View style={homeStyles.gaugeCard}>
-          <Text style={[homeStyles.sectionTitle, { alignSelf: 'flex-start' }]}>
-            Cân Bằng Dinh Dưỡng Hôm Nay
-          </Text>
+        >
           <MacroMetricsRow
             proteinG={dailySummary.proteinG}
             carbsG={dailySummary.carbsG}
@@ -102,16 +105,21 @@ export function HomeScreen({ onNavigateTab }) {
             targetCarbs={dailySummary.targetCarbs}
             targetFat={dailySummary.targetFat}
           />
-        </View>
+        </CalorieGaugeCard>
 
-        {/* 4. Today's Meals Quick Overview */}
+        {/* 3. Today's Meals Quick Overview */}
         <View style={homeStyles.sectionHeader}>
-          <Text style={homeStyles.sectionTitle}>Bữa Ăn Hôm Nay</Text>
+          <Text style={[homeStyles.sectionTitle, { color: colors.text }]}>
+            Bữa Ăn Hôm Nay
+          </Text>
           <TouchableOpacity
             onPress={() => onNavigateTab && onNavigateTab('Diary')}
             activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={homeStyles.historyLinkText}>Xem Lịch Sử ➔</Text>
+            <Text style={[homeStyles.historyLinkText, { color: colors.primary }]}>
+              Xem Lịch Sử →
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -122,7 +130,7 @@ export function HomeScreen({ onNavigateTab }) {
           onSelectMeal={handleSelectQuickMeal}
         />
 
-        {/* 5. Water Intake Tracker Widget */}
+        {/* 4. Calibrated 9-Segment Water Intake Tracker */}
         <WaterIntakeCard
           waterMl={waterMl}
           waterGoalMl={waterGoalMl}
@@ -130,11 +138,13 @@ export function HomeScreen({ onNavigateTab }) {
           onResetWater={resetWaterIntake}
         />
 
-        {/* 6. Meal Recommendation Section (Positioned ABOVE Daily Tip matching Unity 24b9c92) */}
+        {/* 5. AI Meal Recommendation (Positioned ABOVE Daily Tip matching Unity 24b9c92) */}
         {recommendation ? (
           <View testID="home-section-recommendation">
             <View style={homeStyles.sectionHeader}>
-              <Text style={homeStyles.sectionTitle}>Gợi Ý Bữa Ăn Tiếp Theo</Text>
+              <Text style={[homeStyles.sectionTitle, { color: colors.text }]}>
+                Gợi Ý Bữa Ăn Tiếp Theo
+              </Text>
             </View>
             <RecommendationCard
               recommendation={recommendation}
@@ -143,10 +153,12 @@ export function HomeScreen({ onNavigateTab }) {
           </View>
         ) : null}
 
-        {/* 7. Daily Health Tip Card */}
+        {/* 6. Daily Health Tip Card */}
         <View testID="home-section-tip">
           <View style={homeStyles.sectionHeader}>
-            <Text style={homeStyles.sectionTitle}>Mẹo Dinh Dưỡng Hôm Nay</Text>
+            <Text style={[homeStyles.sectionTitle, { color: colors.text }]}>
+              Mẹo Dinh Dưỡng Hôm Nay
+            </Text>
           </View>
           <DailyTipCard tip={currentTip} onShuffle={shuffleNextTip} />
         </View>

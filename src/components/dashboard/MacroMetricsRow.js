@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { homeStyles } from '../../styles/home.styles';
-import { COLORS } from '../../styles/theme';
 
 export function MacroMetricsRow({
   proteinG = 0,
@@ -11,48 +11,59 @@ export function MacroMetricsRow({
   targetCarbs = 200,
   targetFat = 67,
 }) {
+  const { colors } = useTheme();
+
   const macros = [
+    {
+      id: 'protein',
+      label: 'Chất đạm',
+      value: proteinG,
+      target: targetProtein,
+      color: colors.protein,
+    },
     {
       id: 'carbs',
       label: 'Tinh bột',
       value: carbsG,
       target: targetCarbs,
-      color: COLORS.carbs,
+      color: colors.carbs,
     },
     {
       id: 'fat',
       label: 'Chất béo',
       value: fatG,
       target: targetFat,
-      color: COLORS.fat,
-    },
-    {
-      id: 'protein',
-      label: 'Chất đạm',
-      value: proteinG,
-      target: targetProtein,
-      color: COLORS.protein,
+      color: colors.fat,
     },
   ];
 
   return (
     <View style={homeStyles.macroRow}>
       {macros.map((m) => {
-        const ratio = Math.min(1, m.value / (m.target || 1));
-        const fillWidth = `${Math.round(ratio * 100)}%`;
+        const safeTarget = m.target > 0 ? m.target : 0;
+        const pct = safeTarget > 0 ? Math.min(100, Math.round((m.value / safeTarget) * 100)) : 0;
 
         return (
           <View key={m.id} style={homeStyles.macroCol}>
-            <Text style={homeStyles.macroLabel}>{m.label}</Text>
-            <View style={homeStyles.macroBarTrack}>
+            <View style={homeStyles.macroHeadRow}>
+              <Text style={[homeStyles.macroLabel, { color: colors.textMuted }]}>
+                {m.label}
+              </Text>
+              <Text style={[homeStyles.macroPercent, { color: colors.textMuted }]}>
+                {pct}%
+              </Text>
+            </View>
+            <View
+              style={[homeStyles.macroBarTrack, { backgroundColor: colors.cardMuted }]}
+            >
               <View
                 style={[
                   homeStyles.macroBarFill,
-                  { width: fillWidth, backgroundColor: m.color },
+                  { width: `${pct}%`, backgroundColor: m.color },
                 ]}
               />
             </View>
-            <Text style={homeStyles.macroValue}>
+            <Text style={[homeStyles.macroValue, { color: colors.text }]}>
               {m.value} / {m.target}g
             </Text>
           </View>

@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
 import { homeStyles } from '../../styles/home.styles';
-import { COLORS } from '../../styles/theme';
 
 export function MealQuickCards({
   breakfastKcal = 0,
@@ -9,30 +10,29 @@ export function MealQuickCards({
   dinnerKcal = 0,
   onSelectMeal,
 }) {
+  const { colors } = useTheme();
+
   const meals = [
     {
       id: 'BREAKFAST',
       title: 'Bữa Sáng',
-      emoji: '🌅',
+      icon: 'sunny-outline',
       kcal: breakfastKcal,
-      bg: '#FEF3C7',
-      color: COLORS.breakfast,
+      ribbon: colors.breakfast,
     },
     {
       id: 'LUNCH',
       title: 'Bữa Trưa',
-      emoji: '☀️',
+      icon: 'partly-sunny-outline',
       kcal: lunchKcal,
-      bg: '#FEF9C3',
-      color: COLORS.lunch,
+      ribbon: colors.lunch,
     },
     {
       id: 'DINNER',
       title: 'Bữa Tối',
-      emoji: '🌇',
+      icon: 'moon-outline',
       kcal: dinnerKcal,
-      bg: '#FFEDD5',
-      color: COLORS.dinner,
+      ribbon: colors.dinner,
     },
   ];
 
@@ -41,23 +41,31 @@ export function MealQuickCards({
       {meals.map((meal) => (
         <TouchableOpacity
           key={meal.id}
-          style={homeStyles.quickMealCard}
+          style={[
+            homeStyles.quickMealCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              borderTopColor: meal.ribbon,
+            },
+          ]}
           onPress={() => onSelectMeal && onSelectMeal(meal.id)}
-          activeOpacity={0.7}
+          activeOpacity={0.75}
         >
-          <View
-            style={[
-              homeStyles.quickMealIconWrapper,
-              { backgroundColor: meal.bg },
-            ]}
-          >
-            <Text style={homeStyles.quickMealIconEmoji}>{meal.emoji}</Text>
+          <View style={homeStyles.quickMealHeaderRow}>
+            <Text style={[homeStyles.quickMealTitle, { color: colors.textMuted }]}>
+              {meal.title}
+            </Text>
+            <Ionicons name={meal.icon} size={15} color={meal.ribbon} />
           </View>
-          <Text style={homeStyles.quickMealTitle}>{meal.title}</Text>
-          <Text style={homeStyles.quickMealKcal}>
-            {meal.kcal.toLocaleString()}
-          </Text>
-          <Text style={homeStyles.quickMealUnit}>kcal</Text>
+          <View style={homeStyles.quickMealKcalRow}>
+            <Text style={[homeStyles.quickMealKcal, { color: colors.text }]}>
+              {meal.kcal.toLocaleString()}
+            </Text>
+            <Text style={[homeStyles.quickMealUnit, { color: colors.textMuted }]}>
+              kcal
+            </Text>
+          </View>
         </TouchableOpacity>
       ))}
     </View>

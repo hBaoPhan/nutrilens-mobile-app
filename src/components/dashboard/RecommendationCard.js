@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { normalizeMealRecommendation } from '../../utils/recommendationNormalizer';
 import { FoodIconBadge } from '../common/FoodIconBadge';
 import { homeStyles } from '../../styles/home.styles';
@@ -18,7 +19,8 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
     <View style={homeStyles.recommendCard} testID="recommendation-card">
       <View style={homeStyles.recommendHeader}>
         <View style={homeStyles.recommendAiBadge}>
-          <Text style={homeStyles.recommendAiText}>✨ Gợi Ý Thông Minh</Text>
+          <Ionicons name="sparkles" size={13} color="#86EFAC" />
+          <Text style={homeStyles.recommendAiText}>Gợi Ý Thông Minh</Text>
         </View>
         <Text testID="recommendation-meal-badge" style={homeStyles.recommendMealBadge}>
           {normalized.targetMealType} • {normalized.targetMealKcal} kcal
