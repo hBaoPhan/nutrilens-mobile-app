@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import {
@@ -31,7 +32,6 @@ import { AccountEditModal } from '../components/profile/AccountEditModal';
 import { ChangePasswordModal } from '../components/profile/ChangePasswordModal';
 import { profileStyles } from '../styles/profile.styles';
 import { commonStyles } from '../styles/common.styles';
-import { COLORS } from '../styles/theme';
 
 const ACTIVITY_OPTIONS = [
   { id: 'SEDENTARY', label: 'Ít' },
@@ -46,7 +46,17 @@ const GOAL_OPTIONS = [
   { id: 'GAIN_WEIGHT', label: 'Tăng cân' },
 ];
 
+function getInitials(name, username) {
+  const src = String(name || username || 'NL').trim();
+  const parts = src.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  return src.slice(0, 2).toUpperCase();
+}
+
 export function ProfileScreen({ onOpenWizard }) {
+  const { colors, isDark, toggleTheme } = useTheme();
   const {
     user,
     isAuthenticated,
@@ -76,10 +86,15 @@ export function ProfileScreen({ onOpenWizard }) {
   const [age, setAge] = useState(String(user.age || 25));
   const [gender, setGender] = useState(user.gender || 'MALE');
   const [fitnessGoal, setFitnessGoal] = useState(user.fitnessGoal || 'MAINTAIN');
-  const [activityLevel, setActivityLevel] = useState(user.activityLevel || 'SEDENTARY');
-  const [healthConditions, setHealthConditions] = useState(user.healthConditions || '');
+  const [activityLevel, setActivityLevel] = useState(
+    user.activityLevel || 'SEDENTARY'
+  );
+  const [healthConditions, setHealthConditions] = useState(
+    user.healthConditions || ''
+  );
   const [allergies, setAllergies] = useState(user.allergies || '');
 
+  const [isEditingBiometrics, setIsEditingBiometrics] = useState(false);
   const [accountModalVisible, setAccountModalVisible] = useState(false);
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
 
@@ -122,7 +137,21 @@ export function ProfileScreen({ onOpenWizard }) {
     });
     const waterGoalMl = calculateDailyWaterGoalMl(w, activityLevel);
     return { bmr, tdee, goalKcal, macros, waterGoalMl };
-  }, [weightKg, heightCm, age, gender, activityLevel, fitnessGoal, dailyCalorieGoal, healthConditions]);
+  }, [
+    weightKg,
+    heightCm,
+    age,
+    gender,
+    activityLevel,
+    fitnessGoal,
+    dailyCalorieGoal,
+    healthConditions,
+  ]);
+
+  const goalLabel = useMemo(() => {
+    const found = GOAL_OPTIONS.find((g) => g.id === fitnessGoal);
+    return found ? found.label : 'Duy trì';
+  }, [fitnessGoal]);
 
   const handleLogin = async () => {
     setFormError('');
@@ -146,7 +175,9 @@ export function ProfileScreen({ onOpenWizard }) {
   const handleRegister = async () => {
     setFormError('');
     if (regUsername.trim().length < 3 || regPassword.length < 6) {
-      setFormError('Tên đăng nhập tối thiểu 3 ký tự và mật khẩu tối thiểu 6 ký tự.');
+      setFormError(
+        'Tên đăng nhập tối thiểu 3 ký tự và mật khẩu tối thiểu 6 ký tự.'
+      );
       return;
     }
 
@@ -184,12 +215,25 @@ export function ProfileScreen({ onOpenWizard }) {
         healthConditions,
         allergies,
       });
+      setIsEditingBiometrics(false);
       Alert.alert('Thành công', 'Đã cập nhật hồ sơ thể trạng & sức khỏe!');
     } catch (err) {
       setFormError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCancelQuickEdit = () => {
+    setWeightKg(String(user.weightKg || 65));
+    setHeightCm(String(user.heightCm || 170));
+    setDailyCalorieGoal(String(user.dailyCalorieGoal || 2000));
+    setAge(String(user.age || 25));
+    setGender(user.gender || 'MALE');
+    setFitnessGoal(user.fitnessGoal || 'MAINTAIN');
+    setActivityLevel(user.activityLevel || 'SEDENTARY');
+    setFormError('');
+    setIsEditingBiometrics(false);
   };
 
   const handleConfirmLogout = () => {
@@ -211,30 +255,63 @@ export function ProfileScreen({ onOpenWizard }) {
   const activeAllergies = parseCodeCsv(allergies);
   const healthSummary = formatHealthSummaryVn(healthConditions, allergies);
 
+  const inputThemeStyle = {
+    backgroundColor: colors.cardMuted,
+    color: colors.text,
+    borderColor: colors.border,
+  };
+
   return (
-    <SafeAreaView style={commonStyles.safeArea}>
+    <SafeAreaView
+      style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         contentContainerStyle={commonStyles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {!isAuthenticated ? (
           <View>
-            <View style={profileStyles.profileHeaderCard}>
-              <View style={profileStyles.avatarContainer}>
-                <Ionicons name="person" size={32} color={COLORS.primary} />
+            <View
+              style={[
+                profileStyles.profileHeaderCard,
+                profileStyles.profileHeaderGuest,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View
+                style={[
+                  profileStyles.avatarContainer,
+                  { backgroundColor: colors.surfaceInverse, marginBottom: 10 },
+                ]}
+              >
+                <Ionicons name="person" size={28} color={colors.textInverse} />
               </View>
-              <Text style={profileStyles.profileName}>Tài Khoản NutriLens</Text>
-              <Text style={profileStyles.profileEmail}>
+              <Text style={[profileStyles.profileName, { color: colors.text }]}>
+                Tài Khoản NutriLens
+              </Text>
+              <Text
+                style={[
+                  profileStyles.profileEmail,
+                  { color: colors.textMuted, textAlign: 'center' },
+                ]}
+              >
                 Đăng nhập để lưu nhật ký dinh dưỡng, chuỗi ngày hoạt động và tư vấn cá nhân hóa
               </Text>
             </View>
 
-            <View style={profileStyles.authSwitcher}>
+            <View
+              style={[
+                profileStyles.authSwitcher,
+                { backgroundColor: colors.cardMuted },
+              ]}
+            >
               <TouchableOpacity
                 testID="tab-login"
                 style={[
                   profileStyles.authTab,
-                  authTab === 'LOGIN' && profileStyles.authTabActive,
+                  authTab === 'LOGIN' && {
+                    backgroundColor: colors.surfaceInverse,
+                  },
                 ]}
                 onPress={() => {
                   setFormError('');
@@ -245,7 +322,12 @@ export function ProfileScreen({ onOpenWizard }) {
                 <Text
                   style={[
                     profileStyles.authTabText,
-                    authTab === 'LOGIN' && profileStyles.authTabTextActive,
+                    {
+                      color:
+                        authTab === 'LOGIN'
+                          ? colors.textInverse
+                          : colors.textMuted,
+                    },
                   ]}
                 >
                   Đăng Nhập
@@ -256,7 +338,9 @@ export function ProfileScreen({ onOpenWizard }) {
                 testID="tab-register"
                 style={[
                   profileStyles.authTab,
-                  authTab === 'REGISTER' && profileStyles.authTabActive,
+                  authTab === 'REGISTER' && {
+                    backgroundColor: colors.surfaceInverse,
+                  },
                 ]}
                 onPress={() => {
                   setFormError('');
@@ -267,7 +351,12 @@ export function ProfileScreen({ onOpenWizard }) {
                 <Text
                   style={[
                     profileStyles.authTabText,
-                    authTab === 'REGISTER' && profileStyles.authTabTextActive,
+                    {
+                      color:
+                        authTab === 'REGISTER'
+                          ? colors.textInverse
+                          : colors.textMuted,
+                    },
                   ]}
                 >
                   Đăng Ký
@@ -276,22 +365,49 @@ export function ProfileScreen({ onOpenWizard }) {
             </View>
 
             {formError ? (
-              <View testID="profile-error-banner" style={profileStyles.errorBanner}>
-                <Text style={profileStyles.errorBannerText}>{formError}</Text>
+              <View
+                testID="profile-error-banner"
+                style={[
+                  profileStyles.errorBanner,
+                  { backgroundColor: colors.dangerLight },
+                ]}
+              >
+                <Text
+                  style={[
+                    profileStyles.errorBannerText,
+                    { color: colors.danger },
+                  ]}
+                >
+                  {formError}
+                </Text>
               </View>
             ) : null}
 
             {authTab === 'LOGIN' ? (
-              <View style={profileStyles.formCard}>
-                <Text style={profileStyles.formTitle}>Đăng Nhập Tài Khoản</Text>
+              <View
+                style={[
+                  profileStyles.formCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[profileStyles.formTitle, { color: colors.text }]}>
+                  Đăng Nhập Tài Khoản
+                </Text>
 
                 <View style={commonStyles.inputGroup}>
-                  <Text style={commonStyles.inputLabel}>Tên đăng nhập</Text>
+                  <Text
+                    style={[
+                      commonStyles.inputLabel,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Tên đăng nhập
+                  </Text>
                   <TextInput
                     testID="input-login-username"
-                    style={commonStyles.input}
+                    style={[commonStyles.input, inputThemeStyle]}
                     placeholder="Nhập tên đăng nhập"
-                    placeholderTextColor={COLORS.textLight}
+                    placeholderTextColor={colors.textLight}
                     value={loginUsername}
                     onChangeText={setLoginUsername}
                     autoCapitalize="none"
@@ -299,12 +415,19 @@ export function ProfileScreen({ onOpenWizard }) {
                 </View>
 
                 <View style={commonStyles.inputGroup}>
-                  <Text style={commonStyles.inputLabel}>Mật khẩu</Text>
+                  <Text
+                    style={[
+                      commonStyles.inputLabel,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Mật khẩu
+                  </Text>
                   <TextInput
                     testID="input-login-password"
-                    style={commonStyles.input}
+                    style={[commonStyles.input, inputThemeStyle]}
                     placeholder="••••••••"
-                    placeholderTextColor={COLORS.textLight}
+                    placeholderTextColor={colors.textLight}
                     value={loginPassword}
                     onChangeText={setLoginPassword}
                     secureTextEntry
@@ -313,7 +436,10 @@ export function ProfileScreen({ onOpenWizard }) {
 
                 <TouchableOpacity
                   testID="btn-submit-login"
-                  style={profileStyles.saveBtn}
+                  style={[
+                    profileStyles.saveBtn,
+                    { backgroundColor: colors.primary },
+                  ]}
                   onPress={handleLogin}
                   activeOpacity={0.8}
                   disabled={loading}
@@ -326,16 +452,30 @@ export function ProfileScreen({ onOpenWizard }) {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={profileStyles.formCard}>
-                <Text style={profileStyles.formTitle}>Đăng Ký Tài Khoản Mới</Text>
+              <View
+                style={[
+                  profileStyles.formCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[profileStyles.formTitle, { color: colors.text }]}>
+                  Đăng Ký Tài Khoản Mới
+                </Text>
 
                 <View style={commonStyles.inputGroup}>
-                  <Text style={commonStyles.inputLabel}>Tên đăng nhập</Text>
+                  <Text
+                    style={[
+                      commonStyles.inputLabel,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Tên đăng nhập
+                  </Text>
                   <TextInput
                     testID="input-reg-username"
-                    style={commonStyles.input}
+                    style={[commonStyles.input, inputThemeStyle]}
                     placeholder="VD: nguyen_van_a"
-                    placeholderTextColor={COLORS.textLight}
+                    placeholderTextColor={colors.textLight}
                     value={regUsername}
                     onChangeText={setRegUsername}
                     autoCapitalize="none"
@@ -343,12 +483,19 @@ export function ProfileScreen({ onOpenWizard }) {
                 </View>
 
                 <View style={commonStyles.inputGroup}>
-                  <Text style={commonStyles.inputLabel}>Mật khẩu</Text>
+                  <Text
+                    style={[
+                      commonStyles.inputLabel,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Mật khẩu
+                  </Text>
                   <TextInput
                     testID="input-reg-password"
-                    style={commonStyles.input}
+                    style={[commonStyles.input, inputThemeStyle]}
                     placeholder="Tối thiểu 6 ký tự"
-                    placeholderTextColor={COLORS.textLight}
+                    placeholderTextColor={colors.textLight}
                     value={regPassword}
                     onChangeText={setRegPassword}
                     secureTextEntry
@@ -356,24 +503,38 @@ export function ProfileScreen({ onOpenWizard }) {
                 </View>
 
                 <View style={commonStyles.inputGroup}>
-                  <Text style={commonStyles.inputLabel}>Họ và tên</Text>
+                  <Text
+                    style={[
+                      commonStyles.inputLabel,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Họ và tên
+                  </Text>
                   <TextInput
                     testID="input-reg-fullname"
-                    style={commonStyles.input}
+                    style={[commonStyles.input, inputThemeStyle]}
                     placeholder="VD: Nguyễn Văn A"
-                    placeholderTextColor={COLORS.textLight}
+                    placeholderTextColor={colors.textLight}
                     value={regFullName}
                     onChangeText={setRegFullName}
                   />
                 </View>
 
                 <View style={commonStyles.inputGroup}>
-                  <Text style={commonStyles.inputLabel}>Email</Text>
+                  <Text
+                    style={[
+                      commonStyles.inputLabel,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Email
+                  </Text>
                   <TextInput
                     testID="input-reg-email"
-                    style={commonStyles.input}
+                    style={[commonStyles.input, inputThemeStyle]}
                     placeholder="VD: a.nguyen@nutrilen.app"
-                    placeholderTextColor={COLORS.textLight}
+                    placeholderTextColor={colors.textLight}
                     value={regEmail}
                     onChangeText={setRegEmail}
                     autoCapitalize="none"
@@ -383,7 +544,10 @@ export function ProfileScreen({ onOpenWizard }) {
 
                 <TouchableOpacity
                   testID="btn-submit-register"
-                  style={profileStyles.saveBtn}
+                  style={[
+                    profileStyles.saveBtn,
+                    { backgroundColor: colors.primary },
+                  ]}
                   onPress={handleRegister}
                   activeOpacity={0.8}
                   disabled={loading}
@@ -399,268 +563,697 @@ export function ProfileScreen({ onOpenWizard }) {
           </View>
         ) : (
           <View>
-            {/* Cleaned-Up Profile Header + Activity Streak Flame */}
-            <View style={profileStyles.profileHeaderCard}>
-              <View style={profileStyles.avatarContainer}>
-                <Text style={profileStyles.avatarEmoji}>
-                  {user.gender === 'FEMALE' ? '👩‍🦰' : '🧑‍💻'}
-                </Text>
-              </View>
-              <Text style={profileStyles.profileName}>
-                {user.fullName || user.username}
-              </Text>
-              <Text style={profileStyles.profileEmail}>
-                @{user.username} {user.email ? `• ${user.email}` : ''}
-              </Text>
-
-              <View style={profileStyles.headerStreakWrap}>
-                <StreakFlameBadge
-                  testID="profile-streak-flame"
-                  streakDays={streak.streakDays}
-                  isActiveToday={streak.isActiveToday}
-                  showLabel
-                />
+            {/* 1. Profile Identity Header + Account Actions + Light/Dark Switch */}
+            <View
+              style={[
+                profileStyles.profileHeaderCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View style={profileStyles.profileIdentityRow}>
+                <View
+                  style={[
+                    profileStyles.avatarContainer,
+                    { backgroundColor: colors.surfaceInverse },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      profileStyles.avatarInitials,
+                      { color: colors.textInverse },
+                    ]}
+                  >
+                    {getInitials(user.fullName, user.username)}
+                  </Text>
+                </View>
+                <View style={profileStyles.profileIdentityCol}>
+                  <Text
+                    style={[profileStyles.profileName, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {user.fullName || user.username}
+                  </Text>
+                  <Text
+                    style={[
+                      profileStyles.profileEmail,
+                      { color: colors.textMuted },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    @{user.username}
+                    {user.email ? ` • ${user.email}` : ''}
+                  </Text>
+                  <View style={profileStyles.headerStreakWrap}>
+                    <StreakFlameBadge
+                      testID="profile-streak-flame"
+                      streakDays={streak.streakDays}
+                      isActiveToday={streak.isActiveToday}
+                      showLabel
+                    />
+                  </View>
+                </View>
               </View>
 
               {healthSummary ? (
-                <View testID="health-summary-banner" style={profileStyles.healthSummaryBanner}>
-                  <Text style={profileStyles.healthSummaryText}>{healthSummary}</Text>
+                <View
+                  testID="health-summary-banner"
+                  style={[
+                    profileStyles.healthSummaryBanner,
+                    { backgroundColor: colors.warningBg },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      profileStyles.healthSummaryText,
+                      { color: colors.warning },
+                    ]}
+                  >
+                    {healthSummary}
+                  </Text>
                 </View>
               ) : null}
 
-              {/* Account Edit & Change Password Quick Actions */}
               <View style={profileStyles.accountActionsRow}>
                 <TouchableOpacity
                   testID="btn-open-account-edit"
-                  style={profileStyles.accountActionBtn}
+                  style={[
+                    profileStyles.accountActionBtn,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   onPress={() => setAccountModalVisible(true)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="create-outline" size={16} color={COLORS.primaryDark} />
-                  <Text style={profileStyles.accountActionText}>Sửa Tài Khoản</Text>
+                  <Ionicons
+                    name="create-outline"
+                    size={16}
+                    color={colors.text}
+                  />
+                  <Text
+                    style={[
+                      profileStyles.accountActionText,
+                      { color: colors.text },
+                    ]}
+                  >
+                    Sửa Tài Khoản
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   testID="btn-open-change-password"
-                  style={profileStyles.accountActionBtn}
+                  style={[
+                    profileStyles.accountActionBtn,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
                   onPress={() => setPasswordModalVisible(true)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="lock-closed-outline" size={16} color={COLORS.primaryDark} />
-                  <Text style={profileStyles.accountActionText}>Đổi Mật Khẩu</Text>
+                  <Ionicons
+                    name="lock-closed-outline"
+                    size={16}
+                    color={colors.text}
+                  />
+                  <Text
+                    style={[
+                      profileStyles.accountActionText,
+                      { color: colors.text },
+                    ]}
+                  >
+                    Đổi Mật Khẩu
+                  </Text>
                 </TouchableOpacity>
               </View>
 
-              {onOpenWizard ? (
+              {/* Light / Dark Mode Switch */}
+              <View
+                style={[
+                  profileStyles.themeToggleRow,
+                  { borderTopColor: colors.borderLight },
+                ]}
+              >
+                <View style={profileStyles.themeToggleLeft}>
+                  <Ionicons
+                    name={isDark ? 'moon' : 'sunny'}
+                    size={17}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[
+                      profileStyles.themeToggleLabel,
+                      { color: colors.text },
+                    ]}
+                  >
+                    Giao diện hiển thị
+                  </Text>
+                </View>
                 <TouchableOpacity
-                  testID="btn-open-wizard"
-                  style={profileStyles.wizardLaunchBtn}
-                  onPress={onOpenWizard}
-                  activeOpacity={0.8}
+                  testID="btn-toggle-theme"
+                  style={[
+                    profileStyles.themeToggleBtn,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={toggleTheme}
+                  activeOpacity={0.75}
                 >
-                  <Ionicons name="sparkles" size={16} color={COLORS.primaryDark} />
-                  <Text style={profileStyles.wizardLaunchText}>
-                    Thiết Lập Chỉ Số Cơ Thể (5 Bước)
+                  <Text
+                    style={[
+                      profileStyles.themeToggleBtnText,
+                      { color: colors.text },
+                    ]}
+                  >
+                    {isDark ? 'Chế độ Tối' : 'Chế độ Sáng'}
                   </Text>
                 </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {/* Nutrition Targets Summary Card (matches Unity f11e101) */}
-            <View testID="profile-nutrition-targets-card" style={profileStyles.formCard}>
-              <Text style={profileStyles.formTitle}>Mục Tiêu Dinh Dưỡng Hàng Ngày</Text>
-              <View style={profileStyles.targetsGrid}>
-                <View style={profileStyles.targetMetricBox}>
-                  <Text style={profileStyles.targetMetricLabel}>Chuyển hóa BMR</Text>
-                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.protein }]}>
-                    {nutritionTargets.bmr.toLocaleString()} kcal
-                  </Text>
-                </View>
-                <View style={profileStyles.targetMetricBox}>
-                  <Text style={profileStyles.targetMetricLabel}>Tiêu hao TDEE</Text>
-                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.wizardPurple }]}>
-                    {nutritionTargets.tdee.toLocaleString()} kcal
-                  </Text>
-                </View>
-                <View style={profileStyles.targetMetricBox}>
-                  <Text style={profileStyles.targetMetricLabel}>Mục tiêu Calo</Text>
-                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.primaryDark }]}>
-                    {nutritionTargets.goalKcal.toLocaleString()} kcal
-                  </Text>
-                </View>
-                <View style={profileStyles.targetMetricBox}>
-                  <Text style={profileStyles.targetMetricLabel}>Mục tiêu Nước</Text>
-                  <Text style={[profileStyles.targetMetricValue, { color: COLORS.waterDark }]}>
-                    {nutritionTargets.waterGoalMl.toLocaleString()} ml
-                  </Text>
-                </View>
-              </View>
-
-              <View style={profileStyles.targetMacroRow}>
-                <View style={[profileStyles.targetMacroPill, { backgroundColor: COLORS.proteinBg }]}>
-                  <Text style={[profileStyles.targetMacroText, { color: COLORS.protein }]}>
-                    Đạm {nutritionTargets.macros.proteinG}g
-                  </Text>
-                </View>
-                <View style={[profileStyles.targetMacroPill, { backgroundColor: COLORS.carbsBg }]}>
-                  <Text style={[profileStyles.targetMacroText, { color: COLORS.carbs }]}>
-                    Tinh bột {nutritionTargets.macros.carbsG}g
-                  </Text>
-                </View>
-                <View style={[profileStyles.targetMacroPill, { backgroundColor: COLORS.fatBg }]}>
-                  <Text style={[profileStyles.targetMacroText, { color: COLORS.fat }]}>
-                    Chất béo {nutritionTargets.macros.fatG}g
-                  </Text>
-                </View>
               </View>
             </View>
 
             {formError ? (
-              <View testID="profile-error-banner" style={profileStyles.errorBanner}>
-                <Text style={profileStyles.errorBannerText}>{formError}</Text>
+              <View
+                testID="profile-error-banner"
+                style={[
+                  profileStyles.errorBanner,
+                  { backgroundColor: colors.dangerLight },
+                ]}
+              >
+                <Text
+                  style={[
+                    profileStyles.errorBannerText,
+                    { color: colors.danger },
+                  ]}
+                >
+                  {formError}
+                </Text>
               </View>
             ) : null}
 
-            {/* Biometrics Form */}
-            <View style={profileStyles.formCard}>
-              <Text style={profileStyles.formTitle}>Chỉ Số Thể Trạng & Mục Tiêu</Text>
-
-              <View style={profileStyles.rowInputs}>
-                <View style={[commonStyles.inputGroup, profileStyles.rowInputHalf]}>
-                  <Text style={commonStyles.inputLabel}>Cân nặng (kg)</Text>
-                  <TextInput
-                    testID="input-weight"
-                    style={commonStyles.input}
-                    value={weightKg}
-                    onChangeText={setWeightKg}
-                    keyboardType="numeric"
-                  />
-                </View>
-
-                <View style={[commonStyles.inputGroup, profileStyles.rowInputHalf]}>
-                  <Text style={commonStyles.inputLabel}>Chiều cao (cm)</Text>
-                  <TextInput
-                    testID="input-height"
-                    style={commonStyles.input}
-                    value={heightCm}
-                    onChangeText={setHeightCm}
-                    keyboardType="numeric"
-                  />
-                </View>
+            {/* 2. Nutrition Targets + Fast 1-Tap "Sửa Thông Tin" Card */}
+            <View
+              testID="profile-nutrition-targets-card"
+              style={[
+                profileStyles.formCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View style={profileStyles.cardHeaderRow}>
+                <Text
+                  style={[
+                    profileStyles.formTitleInline,
+                    { color: colors.text },
+                  ]}
+                >
+                  Chỉ Số & Mục Tiêu Hàng Ngày
+                </Text>
+                <Text
+                  style={[
+                    profileStyles.goalTagText,
+                    { color: colors.success },
+                  ]}
+                >
+                  {goalLabel}
+                </Text>
               </View>
 
-              <View style={profileStyles.rowInputs}>
-                <View style={[commonStyles.inputGroup, profileStyles.rowInputHalf]}>
-                  <Text style={commonStyles.inputLabel}>Tuổi</Text>
-                  <TextInput
-                    testID="input-age"
-                    style={commonStyles.input}
-                    value={age}
-                    onChangeText={setAge}
-                    keyboardType="numeric"
-                  />
-                </View>
-
-                <View style={[commonStyles.inputGroup, profileStyles.rowInputHalf]}>
-                  <Text style={commonStyles.inputLabel}>Mục tiêu Calo/ngày</Text>
-                  <TextInput
-                    testID="input-calorie-goal"
-                    style={commonStyles.input}
-                    value={dailyCalorieGoal}
-                    onChangeText={setDailyCalorieGoal}
-                    keyboardType="numeric"
-                  />
-                </View>
-              </View>
-
-              <View style={commonStyles.inputGroup}>
-                <Text style={commonStyles.inputLabel}>Giới tính</Text>
-                <View style={profileStyles.choiceRow}>
-                  {[
-                    { id: 'MALE', label: 'Nam 👨' },
-                    { id: 'FEMALE', label: 'Nữ 👩' },
-                  ].map((g) => (
-                    <TouchableOpacity
-                      key={g.id}
+              {!isEditingBiometrics ? (
+                <View>
+                  <View style={profileStyles.targetsGrid}>
+                    <View
                       style={[
-                        profileStyles.choicePill,
-                        gender === g.id && profileStyles.choicePillActive,
+                        profileStyles.targetMetricBox,
+                        { backgroundColor: colors.cardMuted },
                       ]}
-                      onPress={() => setGender(g.id)}
                     >
                       <Text
                         style={[
-                          profileStyles.choicePillText,
-                          gender === g.id && profileStyles.choicePillTextActive,
+                          profileStyles.targetMetricLabel,
+                          { color: colors.textMuted },
                         ]}
                       >
-                        {g.label}
+                        BMR / TDEE
                       </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-
-              <View style={commonStyles.inputGroup}>
-                <Text style={commonStyles.inputLabel}>Mức độ vận động</Text>
-                <View style={profileStyles.choiceRow}>
-                  {ACTIVITY_OPTIONS.map((act) => (
-                    <TouchableOpacity
-                      key={act.id}
+                      <Text
+                        style={[
+                          profileStyles.targetMetricValue,
+                          { color: colors.text },
+                        ]}
+                      >
+                        {nutritionTargets.bmr.toLocaleString()} /{' '}
+                        {nutritionTargets.tdee.toLocaleString()}
+                      </Text>
+                    </View>
+                    <View
                       style={[
-                        profileStyles.choicePill,
-                        activityLevel === act.id && profileStyles.choicePillActive,
+                        profileStyles.targetMetricBox,
+                        { backgroundColor: colors.cardMuted },
                       ]}
-                      onPress={() => setActivityLevel(act.id)}
                     >
                       <Text
                         style={[
-                          profileStyles.choicePillText,
-                          activityLevel === act.id && profileStyles.choicePillTextActive,
+                          profileStyles.targetMetricLabel,
+                          { color: colors.textMuted },
                         ]}
                       >
-                        {act.label}
+                        Mục tiêu Calo
                       </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-
-              <View style={commonStyles.inputGroup}>
-                <Text style={commonStyles.inputLabel}>Mục tiêu dinh dưỡng</Text>
-                <View style={profileStyles.choiceRow}>
-                  {GOAL_OPTIONS.map((g) => (
-                    <TouchableOpacity
-                      key={g.id}
+                      <Text
+                        style={[
+                          profileStyles.targetMetricValue,
+                          { color: colors.primary },
+                        ]}
+                      >
+                        {nutritionTargets.goalKcal.toLocaleString()} kcal
+                      </Text>
+                    </View>
+                    <View
                       style={[
-                        profileStyles.choicePill,
-                        fitnessGoal === g.id && profileStyles.choicePillActive,
+                        profileStyles.targetMetricBox,
+                        { backgroundColor: colors.cardMuted },
                       ]}
-                      onPress={() => setFitnessGoal(g.id)}
                     >
                       <Text
                         style={[
-                          profileStyles.choicePillText,
-                          fitnessGoal === g.id && profileStyles.choicePillTextActive,
+                          profileStyles.targetMetricLabel,
+                          { color: colors.textMuted },
                         ]}
                       >
-                        {g.label}
+                        Mục tiêu Nước
+                      </Text>
+                      <Text
+                        style={[
+                          profileStyles.targetMetricValue,
+                          { color: colors.water },
+                        ]}
+                      >
+                        {nutritionTargets.waterGoalMl.toLocaleString()} ml
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        profileStyles.targetMetricBox,
+                        { backgroundColor: colors.cardMuted },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          profileStyles.targetMetricLabel,
+                          { color: colors.textMuted },
+                        ]}
+                      >
+                        Thể trạng
+                      </Text>
+                      <Text
+                        style={[
+                          profileStyles.targetMetricValue,
+                          { color: colors.text },
+                        ]}
+                      >
+                        {weightKg}kg • {heightCm}cm • {age}t
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={profileStyles.targetMacroRow}>
+                    <View
+                      style={[
+                        profileStyles.targetMacroPill,
+                        { backgroundColor: colors.proteinBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          profileStyles.targetMacroText,
+                          { color: colors.protein },
+                        ]}
+                      >
+                        Đạm {nutritionTargets.macros.proteinG}g
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        profileStyles.targetMacroPill,
+                        { backgroundColor: colors.carbsBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          profileStyles.targetMacroText,
+                          { color: colors.carbs },
+                        ]}
+                      >
+                        Tinh bột {nutritionTargets.macros.carbsG}g
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        profileStyles.targetMacroPill,
+                        { backgroundColor: colors.fatBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          profileStyles.targetMacroText,
+                          { color: colors.fat },
+                        ]}
+                      >
+                        Chất béo {nutritionTargets.macros.fatG}g
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Fast 1-Tap "Sửa Thông Tin" Button (replaces 5-step wizard on Profile) */}
+                  <TouchableOpacity
+                    testID="btn-quick-edit-biometrics"
+                    style={[
+                      profileStyles.quickEditBtn,
+                      { backgroundColor: colors.surfaceInverse },
+                    ]}
+                    onPress={() => setIsEditingBiometrics(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="create-outline"
+                      size={17}
+                      color={colors.textInverse}
+                    />
+                    <Text
+                      style={[
+                        profileStyles.quickEditBtnText,
+                        { color: colors.textInverse },
+                      ]}
+                    >
+                      Sửa Thông Tin
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View testID="profile-quick-edit-form">
+                  <View style={profileStyles.rowInputs}>
+                    <View
+                      style={[
+                        commonStyles.inputGroup,
+                        profileStyles.rowInputHalf,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          commonStyles.inputLabel,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        Cân nặng (kg)
+                      </Text>
+                      <TextInput
+                        testID="input-weight"
+                        style={[commonStyles.input, inputThemeStyle]}
+                        value={weightKg}
+                        onChangeText={setWeightKg}
+                        keyboardType="numeric"
+                      />
+                    </View>
+
+                    <View
+                      style={[
+                        commonStyles.inputGroup,
+                        profileStyles.rowInputHalf,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          commonStyles.inputLabel,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        Chiều cao (cm)
+                      </Text>
+                      <TextInput
+                        testID="input-height"
+                        style={[commonStyles.input, inputThemeStyle]}
+                        value={heightCm}
+                        onChangeText={setHeightCm}
+                        keyboardType="numeric"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={profileStyles.rowInputs}>
+                    <View
+                      style={[
+                        commonStyles.inputGroup,
+                        profileStyles.rowInputHalf,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          commonStyles.inputLabel,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        Tuổi
+                      </Text>
+                      <TextInput
+                        testID="input-age"
+                        style={[commonStyles.input, inputThemeStyle]}
+                        value={age}
+                        onChangeText={setAge}
+                        keyboardType="numeric"
+                      />
+                    </View>
+
+                    <View
+                      style={[
+                        commonStyles.inputGroup,
+                        profileStyles.rowInputHalf,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          commonStyles.inputLabel,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        Mục tiêu Calo/ngày
+                      </Text>
+                      <TextInput
+                        testID="input-calorie-goal"
+                        style={[commonStyles.input, inputThemeStyle]}
+                        value={dailyCalorieGoal}
+                        onChangeText={setDailyCalorieGoal}
+                        keyboardType="numeric"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={commonStyles.inputGroup}>
+                    <Text
+                      style={[
+                        commonStyles.inputLabel,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      Giới tính
+                    </Text>
+                    <View style={profileStyles.choiceRow}>
+                      {[
+                        { id: 'MALE', label: 'Nam' },
+                        { id: 'FEMALE', label: 'Nữ' },
+                      ].map((g) => (
+                        <TouchableOpacity
+                          key={g.id}
+                          style={[
+                            profileStyles.choicePill,
+                            {
+                              backgroundColor: colors.cardMuted,
+                              borderColor: colors.border,
+                            },
+                            gender === g.id && {
+                              backgroundColor: colors.surfaceInverse,
+                              borderColor: colors.surfaceInverse,
+                            },
+                          ]}
+                          onPress={() => setGender(g.id)}
+                        >
+                          <Text
+                            style={[
+                              profileStyles.choicePillText,
+                              {
+                                color:
+                                  gender === g.id
+                                    ? colors.textInverse
+                                    : colors.textSecondary,
+                              },
+                            ]}
+                          >
+                            {g.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={commonStyles.inputGroup}>
+                    <Text
+                      style={[
+                        commonStyles.inputLabel,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      Mức độ vận động
+                    </Text>
+                    <View style={profileStyles.choiceRow}>
+                      {ACTIVITY_OPTIONS.map((act) => (
+                        <TouchableOpacity
+                          key={act.id}
+                          style={[
+                            profileStyles.choicePill,
+                            {
+                              backgroundColor: colors.cardMuted,
+                              borderColor: colors.border,
+                            },
+                            activityLevel === act.id && {
+                              backgroundColor: colors.surfaceInverse,
+                              borderColor: colors.surfaceInverse,
+                            },
+                          ]}
+                          onPress={() => setActivityLevel(act.id)}
+                        >
+                          <Text
+                            style={[
+                              profileStyles.choicePillText,
+                              {
+                                color:
+                                  activityLevel === act.id
+                                    ? colors.textInverse
+                                    : colors.textSecondary,
+                              },
+                            ]}
+                          >
+                            {act.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={commonStyles.inputGroup}>
+                    <Text
+                      style={[
+                        commonStyles.inputLabel,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      Mục tiêu dinh dưỡng
+                    </Text>
+                    <View style={profileStyles.choiceRow}>
+                      {GOAL_OPTIONS.map((g) => (
+                        <TouchableOpacity
+                          key={g.id}
+                          style={[
+                            profileStyles.choicePill,
+                            {
+                              backgroundColor: colors.cardMuted,
+                              borderColor: colors.border,
+                            },
+                            fitnessGoal === g.id && {
+                              backgroundColor: colors.primary,
+                              borderColor: colors.primary,
+                            },
+                          ]}
+                          onPress={() => setFitnessGoal(g.id)}
+                        >
+                          <Text
+                            style={[
+                              profileStyles.choicePillText,
+                              {
+                                color:
+                                  fitnessGoal === g.id
+                                    ? colors.textWhite
+                                    : colors.textSecondary,
+                              },
+                            ]}
+                          >
+                            {g.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={profileStyles.quickEditActionsRow}>
+                    <TouchableOpacity
+                      testID="btn-cancel-quick-edit"
+                      style={[
+                        profileStyles.modalCancelBtn,
+                        { backgroundColor: colors.cardMuted },
+                      ]}
+                      onPress={handleCancelQuickEdit}
+                      disabled={loading}
+                    >
+                      <Text
+                        style={[
+                          profileStyles.modalCancelBtnText,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        Hủy
                       </Text>
                     </TouchableOpacity>
-                  ))}
+                    <TouchableOpacity
+                      testID="btn-save-biometrics-quick"
+                      style={[
+                        profileStyles.modalConfirmBtn,
+                        { backgroundColor: colors.success },
+                      ]}
+                      onPress={handleUpdateProfile}
+                      disabled={loading}
+                    >
+                      {loading ? (
+                        <ActivityIndicator color="#FFFFFF" size="small" />
+                      ) : (
+                        <Text style={profileStyles.saveBtnText}>
+                          ✓ Lưu Thay Đổi
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </View>
+              )}
             </View>
 
-            {/* Clinical Health Conditions & Allergies Card */}
-            <View style={profileStyles.formCard}>
-              <Text style={profileStyles.formTitle}>Bệnh Lý Nền & Dị Ứng Thực Phẩm</Text>
-              <Text style={profileStyles.formSubtitle}>
+            {/* 3. Clinical Health Conditions & Allergies Guardrails */}
+            <View
+              style={[
+                profileStyles.formCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[profileStyles.formTitle, { color: colors.text }]}>
+                Bệnh Lý Nền & Dị Ứng Thực Phẩm
+              </Text>
+              <Text
+                style={[
+                  profileStyles.formSubtitle,
+                  { color: colors.textMuted },
+                ]}
+              >
                 Dữ liệu giúp cảnh báo tự động khi quét món ăn và tư vấn thực đơn an toàn hơn.
               </Text>
 
               <View style={commonStyles.inputGroup}>
-                <Text style={commonStyles.inputLabel}>Bệnh lý cần lưu ý</Text>
+                <Text
+                  style={[
+                    commonStyles.inputLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Bệnh lý cần lưu ý
+                </Text>
                 <View style={profileStyles.chipWrap}>
                   {HEALTH_CONDITIONS.map((item) => {
                     const active = activeConditions.includes(item.code);
@@ -670,17 +1263,30 @@ export function ProfileScreen({ onOpenWizard }) {
                         testID={`chip-condition-${item.code}`}
                         style={[
                           profileStyles.healthChip,
-                          active && profileStyles.healthChipActive,
+                          {
+                            backgroundColor: colors.cardMuted,
+                            borderColor: colors.border,
+                          },
+                          active && {
+                            backgroundColor: colors.primarySoft,
+                            borderColor: colors.primary,
+                          },
                         ]}
                         onPress={() =>
-                          setHealthConditions((prev) => toggleCodeInCsv(prev, item.code))
+                          setHealthConditions((prev) =>
+                            toggleCodeInCsv(prev, item.code)
+                          )
                         }
                         activeOpacity={0.7}
                       >
                         <Text
                           style={[
                             profileStyles.healthChipText,
-                            active && profileStyles.healthChipTextActive,
+                            {
+                              color: active
+                                ? colors.primary
+                                : colors.textSecondary,
+                            },
                           ]}
                         >
                           {active ? `✓ ${item.label}` : item.label}
@@ -692,7 +1298,14 @@ export function ProfileScreen({ onOpenWizard }) {
               </View>
 
               <View style={commonStyles.inputGroup}>
-                <Text style={commonStyles.inputLabel}>Dị ứng thực phẩm</Text>
+                <Text
+                  style={[
+                    commonStyles.inputLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Dị ứng thực phẩm
+                </Text>
                 <View style={profileStyles.chipWrap}>
                   {FOOD_ALLERGIES.map((item) => {
                     const active = activeAllergies.includes(item.code);
@@ -702,17 +1315,30 @@ export function ProfileScreen({ onOpenWizard }) {
                         testID={`chip-allergy-${item.code}`}
                         style={[
                           profileStyles.healthChip,
-                          active && profileStyles.allergyChipActive,
+                          {
+                            backgroundColor: colors.cardMuted,
+                            borderColor: colors.border,
+                          },
+                          active && {
+                            backgroundColor: colors.dangerLight,
+                            borderColor: colors.danger,
+                          },
                         ]}
                         onPress={() =>
-                          setAllergies((prev) => toggleCodeInCsv(prev, item.code))
+                          setAllergies((prev) =>
+                            toggleCodeInCsv(prev, item.code)
+                          )
                         }
                         activeOpacity={0.7}
                       >
                         <Text
                           style={[
                             profileStyles.healthChipText,
-                            active && profileStyles.allergyChipTextActive,
+                            {
+                              color: active
+                                ? colors.danger
+                                : colors.textSecondary,
+                            },
                           ]}
                         >
                           {active ? `✓ ${item.label}` : item.label}
@@ -725,7 +1351,10 @@ export function ProfileScreen({ onOpenWizard }) {
 
               <TouchableOpacity
                 testID="btn-save-profile"
-                style={profileStyles.saveBtn}
+                style={[
+                  profileStyles.saveBtn,
+                  { backgroundColor: colors.success },
+                ]}
                 onPress={handleUpdateProfile}
                 activeOpacity={0.8}
                 disabled={loading}
@@ -733,18 +1362,27 @@ export function ProfileScreen({ onOpenWizard }) {
                 {loading ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
                 ) : (
-                  <Text style={profileStyles.saveBtnText}>Lưu Hồ Sơ & Sức Khỏe</Text>
+                  <Text style={profileStyles.saveBtnText}>
+                    Lưu Hồ Sơ & Sức Khỏe
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity
               testID="btn-logout"
-              style={profileStyles.logoutBtn}
+              style={[
+                profileStyles.logoutBtn,
+                { backgroundColor: colors.dangerLight },
+              ]}
               onPress={handleConfirmLogout}
               activeOpacity={0.8}
             >
-              <Text style={profileStyles.logoutBtnText}>Đăng Xuất Tài Khoản</Text>
+              <Text
+                style={[profileStyles.logoutBtnText, { color: colors.danger }]}
+              >
+                Đăng Xuất Tài Khoản
+              </Text>
             </TouchableOpacity>
           </View>
         )}

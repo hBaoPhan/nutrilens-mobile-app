@@ -7,11 +7,12 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { profileStyles } from '../../styles/profile.styles';
 import { commonStyles } from '../../styles/common.styles';
-import { COLORS } from '../../styles/theme';
 
 export function AccountEditModal({ visible, user, onSave, onClose }) {
+  const { colors } = useTheme();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -41,36 +42,85 @@ export function AccountEditModal({ visible, user, onSave, onClose }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={profileStyles.modalBackdrop}>
-        <View style={profileStyles.modalCard} testID="account-edit-modal">
-          <Text style={profileStyles.modalTitle}>Cập Nhật Thông Tin Tài Khoản</Text>
+        <View
+          style={[
+            profileStyles.modalCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          testID="account-edit-modal"
+        >
+          <Text style={[profileStyles.modalTitle, { color: colors.text }]}>
+            Cập Nhật Thông Tin Tài Khoản
+          </Text>
 
           {error ? (
-            <View testID="account-edit-error" style={profileStyles.errorBanner}>
-              <Text style={profileStyles.errorBannerText}>{error}</Text>
+            <View
+              testID="account-edit-error"
+              style={[
+                profileStyles.errorBanner,
+                { backgroundColor: colors.dangerLight },
+              ]}
+            >
+              <Text
+                style={[
+                  profileStyles.errorBannerText,
+                  { color: colors.danger },
+                ]}
+              >
+                {error}
+              </Text>
             </View>
           ) : null}
 
           <View style={commonStyles.inputGroup}>
-            <Text style={commonStyles.inputLabel}>Họ và tên</Text>
+            <Text
+              style={[
+                commonStyles.inputLabel,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Họ và tên
+            </Text>
             <TextInput
               testID="input-account-fullname"
-              style={commonStyles.input}
+              style={[
+                commonStyles.input,
+                {
+                  backgroundColor: colors.cardMuted,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               value={fullName}
               onChangeText={setFullName}
               placeholder="VD: Nguyễn Văn A"
-              placeholderTextColor={COLORS.textLight}
+              placeholderTextColor={colors.textLight}
             />
           </View>
 
           <View style={commonStyles.inputGroup}>
-            <Text style={commonStyles.inputLabel}>Email</Text>
+            <Text
+              style={[
+                commonStyles.inputLabel,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Email
+            </Text>
             <TextInput
               testID="input-account-email"
-              style={commonStyles.input}
+              style={[
+                commonStyles.input,
+                {
+                  backgroundColor: colors.cardMuted,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               value={email}
               onChangeText={setEmail}
               placeholder="VD: user@nutrilen.app"
-              placeholderTextColor={COLORS.textLight}
+              placeholderTextColor={colors.textLight}
               autoCapitalize="none"
               keyboardType="email-address"
             />
@@ -79,22 +129,42 @@ export function AccountEditModal({ visible, user, onSave, onClose }) {
           <View style={profileStyles.modalActionsRow}>
             <TouchableOpacity
               testID="btn-account-cancel"
-              style={profileStyles.modalCancelBtn}
+              style={[
+                profileStyles.modalCancelBtn,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={onClose}
               disabled={saving}
             >
-              <Text style={profileStyles.modalCancelBtnText}>Hủy</Text>
+              <Text
+                style={[
+                  profileStyles.modalCancelBtnText,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Hủy
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID="btn-account-save"
-              style={profileStyles.modalConfirmBtn}
+              style={[
+                profileStyles.modalConfirmBtn,
+                { backgroundColor: colors.surfaceInverse },
+              ]}
               onPress={handleSave}
               disabled={saving}
             >
               {saving ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.textInverse} size="small" />
               ) : (
-                <Text style={profileStyles.modalConfirmBtnText}>Lưu Thông Tin</Text>
+                <Text
+                  style={[
+                    profileStyles.modalConfirmBtnText,
+                    { color: colors.textInverse },
+                  ]}
+                >
+                  Lưu Thông Tin
+                </Text>
               )}
             </TouchableOpacity>
           </View>

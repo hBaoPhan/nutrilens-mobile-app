@@ -1,46 +1,50 @@
 import { StyleSheet } from 'react-native';
-import { COLORS, SPACING, RADIUS, SHADOWS } from './theme';
+import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const insightsStyles = StyleSheet.create({
   headerCard: {
-    backgroundColor: COLORS.cardAlt,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.base,
-    marginBottom: SPACING.base,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#D4E6F1',
+    marginBottom: SPACING.md,
+    paddingVertical: SPACING.xs,
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
+    letterSpacing: -0.4,
     color: COLORS.text,
   },
   headerSub: {
-    fontSize: 14,
+    fontSize: 13,
+    fontWeight: '600',
     color: COLORS.textMuted,
     marginTop: 2,
+    ...TYPOGRAPHY.tabularNums,
   },
   goalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: COLORS.card,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: RADIUS.full,
-    ...SHADOWS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   goalPillText: {
     fontSize: 13,
     fontWeight: '800',
-    color: COLORS.primaryDark,
+    color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
   },
 
   // KPI Summary Strip
   kpiRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: SPACING.base,
+    marginBottom: SPACING.md,
   },
   kpiCard: {
     flex: 1,
@@ -52,7 +56,7 @@ export const insightsStyles = StyleSheet.create({
   },
   kpiLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.textMuted,
     marginBottom: 4,
     textAlign: 'center',
@@ -61,10 +65,12 @@ export const insightsStyles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '900',
     color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
   },
   kpiUnit: {
-    fontSize: 12,
-    color: COLORS.textLight,
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textMuted,
     marginTop: 2,
   },
 
@@ -73,7 +79,7 @@ export const insightsStyles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.xxl,
     padding: SPACING.base,
-    marginBottom: SPACING.base,
+    marginBottom: SPACING.md,
     ...SHADOWS.card,
   },
   chartTitle: {
@@ -100,7 +106,7 @@ export const insightsStyles = StyleSheet.create({
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   legendDot: {
     width: 8,
@@ -109,19 +115,18 @@ export const insightsStyles = StyleSheet.create({
   },
   legendText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.textMuted,
   },
 
-  // Weekly Trend & Advice Card (Unity 6ebfc83)
+  // Weekly Trend & Advice Card
   assessmentCard: {
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.xxl,
     padding: SPACING.base,
-    marginBottom: SPACING.base,
+    marginBottom: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.primaryLight,
-    ...SHADOWS.card,
+    borderColor: COLORS.border,
   },
   assessmentHeading: {
     fontSize: 16,
@@ -137,32 +142,32 @@ export const insightsStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   assessmentBadgeBalanced: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: COLORS.successBg,
   },
   assessmentBadgeSurplus: {
-    backgroundColor: '#FFEDD5',
+    backgroundColor: COLORS.primarySoft,
   },
   assessmentBadgeDeficit: {
-    backgroundColor: '#E0F2FE',
+    backgroundColor: COLORS.waterBg,
   },
   assessmentBadgeNeutral: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: COLORS.cardMuted,
   },
   assessmentBadgeText: {
     fontSize: 13,
     fontWeight: '800',
   },
   assessmentBadgeTextBalanced: {
-    color: '#065F46',
+    color: COLORS.success,
   },
   assessmentBadgeTextSurplus: {
-    color: '#9A3412',
+    color: COLORS.primary,
   },
   assessmentBadgeTextDeficit: {
-    color: '#0369A1',
+    color: COLORS.waterDark,
   },
   assessmentBadgeTextNeutral: {
-    color: '#475569',
+    color: COLORS.textSecondary,
   },
   assessmentStats: {
     fontSize: 13,
@@ -171,6 +176,7 @@ export const insightsStyles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 6,
     flexShrink: 1,
+    ...TYPOGRAPHY.tabularNums,
   },
   assessmentAdvice: {
     fontSize: 14,
@@ -180,18 +186,18 @@ export const insightsStyles = StyleSheet.create({
     flexShrink: 1,
   },
   assessmentCtaBtn: {
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryLight,
+    backgroundColor: COLORS.surfaceInverse,
+    minHeight: 44,
     borderRadius: RADIUS.lg,
     paddingVertical: 11,
     paddingHorizontal: SPACING.base,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   assessmentCtaText: {
     fontSize: 14,
     fontWeight: '800',
-    color: COLORS.primaryDark,
+    color: COLORS.textInverse,
   },
 
   // Daily Breakdown List
@@ -232,27 +238,29 @@ export const insightsStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayBadgeToday: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
   },
   dayBadgeName: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
     color: COLORS.text,
   },
   dayBadgeNameToday: {
-    color: COLORS.textWhite,
+    color: COLORS.textInverse,
   },
   dayBadgeDate: {
     fontSize: 11,
     color: COLORS.textMuted,
+    ...TYPOGRAPHY.tabularNums,
   },
   dayBadgeDateToday: {
-    color: COLORS.primaryLight,
+    color: COLORS.textInverseMuted,
   },
   dayKcalText: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '900',
     color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
   },
   dayMealCount: {
     fontSize: 13,
@@ -267,6 +275,7 @@ export const insightsStyles = StyleSheet.create({
   deltaText: {
     fontSize: 12,
     fontWeight: '800',
+    ...TYPOGRAPHY.tabularNums,
   },
 
   // Guest Empty State
@@ -275,11 +284,16 @@ export const insightsStyles = StyleSheet.create({
     borderRadius: RADIUS.xxl,
     padding: SPACING.xl,
     alignItems: 'center',
-    marginTop: SPACING.base,
+    marginTop: SPACING.md,
     ...SHADOWS.card,
   },
-  emptyEmoji: {
-    fontSize: 48,
+  emptyIconBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.cardMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: SPACING.md,
   },
   emptyTitle: {
@@ -290,21 +304,24 @@ export const insightsStyles = StyleSheet.create({
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.textMuted,
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 20,
     marginBottom: SPACING.lg,
   },
   emptyBtn: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
+    minHeight: 46,
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyBtnText: {
-    color: COLORS.textWhite,
-    fontSize: 14,
-    fontWeight: '700',
+    color: COLORS.textInverse,
+    fontSize: 15,
+    fontWeight: '800',
   },
 });

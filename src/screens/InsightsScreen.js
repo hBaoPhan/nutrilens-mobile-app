@@ -7,7 +7,9 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import {
@@ -17,38 +19,42 @@ import {
 } from '../utils/insightsCalculator';
 import { commonStyles } from '../styles/common.styles';
 import { insightsStyles } from '../styles/insights.styles';
-import { COLORS } from '../styles/theme';
-
-const STATUS_COLORS = {
-  [INSIGHT_DAY_STATUS.ON_TARGET]: {
-    bar: '#10B981',
-    bg: '#D1FAE5',
-    text: '#065F46',
-    label: 'Đạt chuẩn',
-  },
-  [INSIGHT_DAY_STATUS.SURPLUS]: {
-    bar: '#F97316',
-    bg: '#FFEDD5',
-    text: '#9A3412',
-    label: 'Vượt mức',
-  },
-  [INSIGHT_DAY_STATUS.DEFICIT]: {
-    bar: '#38BDF8',
-    bg: '#E0F2FE',
-    text: '#0369A1',
-    label: 'Thiếu calo',
-  },
-  [INSIGHT_DAY_STATUS.NONE]: {
-    bar: '#CBD5E1',
-    bg: '#F1F5F9',
-    text: '#64748B',
-    label: 'Chưa ghi',
-  },
-};
 
 export function InsightsScreen({ onNavigateTab }) {
+  const { colors } = useTheme();
   const { user, isAuthenticated } = useAuth();
-  const { allMealLogs, setSelectedDate, refreshMealLogs, isLoading } = useNutrition();
+  const { allMealLogs, setSelectedDate, refreshMealLogs, isLoading } =
+    useNutrition();
+
+  const statusColors = useMemo(
+    () => ({
+      [INSIGHT_DAY_STATUS.ON_TARGET]: {
+        bar: colors.success,
+        bg: colors.successBg,
+        text: colors.success,
+        label: 'Đạt chuẩn',
+      },
+      [INSIGHT_DAY_STATUS.SURPLUS]: {
+        bar: colors.primary,
+        bg: colors.primarySoft,
+        text: colors.primary,
+        label: 'Vượt mức',
+      },
+      [INSIGHT_DAY_STATUS.DEFICIT]: {
+        bar: colors.water,
+        bg: colors.waterBg,
+        text: colors.waterDark,
+        label: 'Thiếu calo',
+      },
+      [INSIGHT_DAY_STATUS.NONE]: {
+        bar: colors.goalNone,
+        bg: colors.cardMuted,
+        text: colors.textMuted,
+        label: 'Chưa ghi',
+      },
+    }),
+    [colors]
+  );
 
   const weekly = useMemo(
     () =>
@@ -62,18 +68,18 @@ export function InsightsScreen({ onNavigateTab }) {
   const assessment = useMemo(() => getWeeklyAssessment(weekly), [weekly]);
 
   const assessmentToneStyle = useMemo(() => {
-    if (assessment.tone === 'surplus') return insightsStyles.assessmentBadgeSurplus;
-    if (assessment.tone === 'deficit') return insightsStyles.assessmentBadgeDeficit;
-    if (assessment.tone === 'balanced') return insightsStyles.assessmentBadgeBalanced;
-    return insightsStyles.assessmentBadgeNeutral;
-  }, [assessment.tone]);
+    if (assessment.tone === 'surplus') return { backgroundColor: colors.primarySoft };
+    if (assessment.tone === 'deficit') return { backgroundColor: colors.waterBg };
+    if (assessment.tone === 'balanced') return { backgroundColor: colors.successBg };
+    return { backgroundColor: colors.cardMuted };
+  }, [assessment.tone, colors]);
 
   const assessmentToneTextStyle = useMemo(() => {
-    if (assessment.tone === 'surplus') return insightsStyles.assessmentBadgeTextSurplus;
-    if (assessment.tone === 'deficit') return insightsStyles.assessmentBadgeTextDeficit;
-    if (assessment.tone === 'balanced') return insightsStyles.assessmentBadgeTextBalanced;
-    return insightsStyles.assessmentBadgeTextNeutral;
-  }, [assessment.tone]);
+    if (assessment.tone === 'surplus') return { color: colors.primary };
+    if (assessment.tone === 'deficit') return { color: colors.waterDark };
+    if (assessment.tone === 'balanced') return { color: colors.success };
+    return { color: colors.textSecondary };
+  }, [assessment.tone, colors]);
 
   const handleSelectDay = (iso) => {
     setSelectedDate(iso);
@@ -82,8 +88,8 @@ export function InsightsScreen({ onNavigateTab }) {
 
   // Chart geometry
   const chartW = 300;
-  const chartH = 150;
-  const topPad = 14;
+  const chartH = 152;
+  const topPad = 16;
   const bottomPad = 26;
   const plotH = chartH - topPad - bottomPad;
   const slotW = chartW / 7;
@@ -94,7 +100,9 @@ export function InsightsScreen({ onNavigateTab }) {
       : topPad + plotH * 0.5;
 
   return (
-    <SafeAreaView style={commonStyles.safeArea}>
+    <SafeAreaView
+      style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
+    >
       <ScrollView
         contentContainerStyle={commonStyles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -102,80 +110,161 @@ export function InsightsScreen({ onNavigateTab }) {
           <RefreshControl refreshing={isLoading} onRefresh={refreshMealLogs} />
         }
       >
-        {/* Header Card */}
+        {/* Header */}
         <View style={insightsStyles.headerCard}>
           <View>
-            <Text style={insightsStyles.headerTitle}>Thống Kê Tuần</Text>
-            <Text style={insightsStyles.headerSub}>7 ngày gần nhất ({weekly.rangeLabel})</Text>
+            <Text style={[insightsStyles.headerTitle, { color: colors.text }]}>
+              Thống Kê Tuần
+            </Text>
+            <Text style={[insightsStyles.headerSub, { color: colors.textMuted }]}>
+              7 ngày gần nhất ({weekly.rangeLabel})
+            </Text>
           </View>
           {isAuthenticated ? (
-            <View style={insightsStyles.goalPill}>
-              <Text style={insightsStyles.goalPillText}>
-                🎯 {weekly.dailyGoalKcal.toLocaleString()} kcal
+            <View
+              style={[
+                insightsStyles.goalPill,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="flag-outline" size={14} color={colors.primary} />
+              <Text style={[insightsStyles.goalPillText, { color: colors.text }]}>
+                {weekly.dailyGoalKcal.toLocaleString()} kcal
               </Text>
             </View>
           ) : null}
         </View>
 
         {!isAuthenticated ? (
-          <View testID="insights-guest-empty" style={insightsStyles.emptyCard}>
-            <Text style={insightsStyles.emptyEmoji}>📊</Text>
-            <Text style={insightsStyles.emptyTitle}>Đăng Nhập Để Xem Báo Cáo Tuần</Text>
-            <Text style={insightsStyles.emptySubtitle}>
+          <View
+            testID="insights-guest-empty"
+            style={[
+              insightsStyles.emptyCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View
+              style={[
+                insightsStyles.emptyIconBadge,
+                { backgroundColor: colors.cardMuted },
+              ]}
+            >
+              <Ionicons
+                name="bar-chart-outline"
+                size={28}
+                color={colors.textSecondary}
+              />
+            </View>
+            <Text style={[insightsStyles.emptyTitle, { color: colors.text }]}>
+              Đăng Nhập Để Xem Báo Cáo Tuần
+            </Text>
+            <Text
+              style={[insightsStyles.emptySubtitle, { color: colors.textMuted }]}
+            >
               Theo dõi biểu đồ năng lượng 7 ngày, mức chênh lệch mục tiêu và chuỗi ngày đạt chuẩn của riêng bạn.
             </Text>
             <TouchableOpacity
               testID="insights-btn-login"
-              style={insightsStyles.emptyBtn}
+              style={[
+                insightsStyles.emptyBtn,
+                { backgroundColor: colors.surfaceInverse },
+              ]}
               onPress={() => onNavigateTab && onNavigateTab('Profile')}
               activeOpacity={0.8}
             >
-              <Text style={insightsStyles.emptyBtnText}>Đăng Nhập Ngay</Text>
+              <Text
+                style={[
+                  insightsStyles.emptyBtnText,
+                  { color: colors.textInverse },
+                ]}
+              >
+                Đăng Nhập Ngay
+              </Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View testID="insights-authenticated-view">
             {/* KPI Summary Row */}
             <View style={insightsStyles.kpiRow}>
-              <View style={insightsStyles.kpiCard}>
-                <Text style={insightsStyles.kpiLabel}>Trung Bình Ngày</Text>
-                <Text testID="insights-avg-kcal" style={insightsStyles.kpiValue}>
+              <View
+                style={[
+                  insightsStyles.kpiCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[insightsStyles.kpiLabel, { color: colors.textMuted }]}>
+                  Trung Bình Ngày
+                </Text>
+                <Text
+                  testID="insights-avg-kcal"
+                  style={[insightsStyles.kpiValue, { color: colors.text }]}
+                >
                   {weekly.weeklyAverageKcal.toLocaleString()}
                 </Text>
-                <Text style={insightsStyles.kpiUnit}>kcal/ngày</Text>
+                <Text style={[insightsStyles.kpiUnit, { color: colors.textMuted }]}>
+                  kcal/ngày
+                </Text>
               </View>
-              <View style={insightsStyles.kpiCard}>
-                <Text style={insightsStyles.kpiLabel}>Tổng 7 Ngày</Text>
-                <Text testID="insights-total-kcal" style={insightsStyles.kpiValue}>
+              <View
+                style={[
+                  insightsStyles.kpiCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[insightsStyles.kpiLabel, { color: colors.textMuted }]}>
+                  Tổng 7 Ngày
+                </Text>
+                <Text
+                  testID="insights-total-kcal"
+                  style={[insightsStyles.kpiValue, { color: colors.text }]}
+                >
                   {weekly.weeklyTotalKcal.toLocaleString()}
                 </Text>
-                <Text style={insightsStyles.kpiUnit}>kcal</Text>
+                <Text style={[insightsStyles.kpiUnit, { color: colors.textMuted }]}>
+                  kcal
+                </Text>
               </View>
-              <View style={insightsStyles.kpiCard}>
-                <Text style={insightsStyles.kpiLabel}>Đạt Mục Tiêu</Text>
+              <View
+                style={[
+                  insightsStyles.kpiCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[insightsStyles.kpiLabel, { color: colors.textMuted }]}>
+                  Đạt Mục Tiêu
+                </Text>
                 <Text
                   testID="insights-days-on-target"
-                  style={[insightsStyles.kpiValue, { color: COLORS.success }]}
+                  style={[insightsStyles.kpiValue, { color: colors.success }]}
                 >
                   {weekly.daysOnTarget}/7
                 </Text>
-                <Text style={insightsStyles.kpiUnit}>ngày</Text>
+                <Text style={[insightsStyles.kpiUnit, { color: colors.textMuted }]}>
+                  ngày
+                </Text>
               </View>
             </View>
 
-            {/* 7-Day SVG Bar Chart */}
-            <View style={insightsStyles.chartCard} testID="insights-bar-chart">
-              <Text style={insightsStyles.chartTitle}>Biểu Đồ Calo 7 Ngày So Với Mục Tiêu</Text>
+            {/* 7-Day Calibrated SVG Bar Chart */}
+            <View
+              style={[
+                insightsStyles.chartCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+              testID="insights-bar-chart"
+            >
+              <Text style={[insightsStyles.chartTitle, { color: colors.text }]}>
+                Biểu Đồ Calo 7 Ngày So Với Mục Tiêu
+              </Text>
               <View style={insightsStyles.chartWrapper}>
                 <Svg width={chartW} height={chartH} viewBox={`0 0 ${chartW} ${chartH}`}>
-                  {/* Dashed Daily Goal Reference Line */}
                   <Line
                     x1={4}
                     y1={goalY}
                     x2={chartW - 4}
                     y2={goalY}
-                    stroke={COLORS.primary}
-                    strokeWidth={1.5}
+                    stroke={colors.textMuted}
+                    strokeWidth={1.3}
                     strokeDasharray="4,4"
                   />
 
@@ -184,10 +273,14 @@ export function InsightsScreen({ onNavigateTab }) {
                       weekly.maxBarKcal > 0
                         ? Math.min(1, day.totalKcal / weekly.maxBarKcal)
                         : 0;
-                    const barHeight = Math.max(day.totalKcal > 0 ? 6 : 3, plotH * ratio);
+                    const barHeight = Math.max(
+                      day.totalKcal > 0 ? 6 : 3,
+                      plotH * ratio
+                    );
                     const x = idx * slotW + (slotW - barW) / 2;
                     const y = topPad + plotH - barHeight;
-                    const palette = STATUS_COLORS[day.status] || STATUS_COLORS.NONE;
+                    const palette =
+                      statusColors[day.status] || statusColors.NONE;
 
                     return (
                       <React.Fragment key={day.iso}>
@@ -203,8 +296,8 @@ export function InsightsScreen({ onNavigateTab }) {
                           x={x + barW / 2}
                           y={chartH - 6}
                           fontSize="11"
-                          fontWeight={day.isToday ? '700' : '500'}
-                          fill={day.isToday ? COLORS.primaryDark : COLORS.textMuted}
+                          fontWeight={day.isToday ? '800' : '600'}
+                          fill={day.isToday ? colors.text : colors.textMuted}
                           textAnchor="middle"
                         >
                           {day.dayNameVn}
@@ -215,50 +308,104 @@ export function InsightsScreen({ onNavigateTab }) {
                 </Svg>
               </View>
 
-              <View style={insightsStyles.legendRow}>
+              <View
+                style={[
+                  insightsStyles.legendRow,
+                  { borderTopColor: colors.borderLight },
+                ]}
+              >
                 {[
-                  { color: '#10B981', text: 'Đạt mục tiêu' },
-                  { color: '#F97316', text: 'Vượt mức' },
-                  { color: '#38BDF8', text: 'Thiếu calo' },
+                  { color: colors.success, text: 'Đạt mục tiêu' },
+                  { color: colors.primary, text: 'Vượt mức' },
+                  { color: colors.water, text: 'Thiếu calo' },
                 ].map((item) => (
                   <View key={item.text} style={insightsStyles.legendItem}>
-                    <View style={[insightsStyles.legendDot, { backgroundColor: item.color }]} />
-                    <Text style={insightsStyles.legendText}>{item.text}</Text>
+                    <View
+                      style={[
+                        insightsStyles.legendDot,
+                        { backgroundColor: item.color },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        insightsStyles.legendText,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      {item.text}
+                    </Text>
                   </View>
                 ))}
               </View>
             </View>
 
-            {/* Weekly Nutritional Trend & Advice Card (Unity 6ebfc83 / Insights.cs:338-358) */}
-            <View testID="insights-assessment-card" style={insightsStyles.assessmentCard}>
-              <Text style={insightsStyles.assessmentHeading}>
+            {/* Weekly Trend Assessment Card */}
+            <View
+              testID="insights-assessment-card"
+              style={[
+                insightsStyles.assessmentCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[insightsStyles.assessmentHeading, { color: colors.text }]}
+              >
                 💡 Nhận Xét & Xu Hướng Dinh Dưỡng
               </Text>
               <View style={[insightsStyles.assessmentBadge, assessmentToneStyle]}>
-                <Text style={[insightsStyles.assessmentBadgeText, assessmentToneTextStyle]}>
+                <Text
+                  style={[
+                    insightsStyles.assessmentBadgeText,
+                    assessmentToneTextStyle,
+                  ]}
+                >
                   {assessment.title}
                 </Text>
               </View>
-              <Text testID="insights-assessment-stats" style={insightsStyles.assessmentStats}>
+              <Text
+                testID="insights-assessment-stats"
+                style={[
+                  insightsStyles.assessmentStats,
+                  { color: colors.textSecondary },
+                ]}
+              >
                 {assessment.statsLine}
               </Text>
-              <Text testID="insights-assessment-advice" style={insightsStyles.assessmentAdvice}>
+              <Text
+                testID="insights-assessment-advice"
+                style={[
+                  insightsStyles.assessmentAdvice,
+                  { color: colors.textMuted },
+                ]}
+              >
                 {assessment.advice}
               </Text>
               <TouchableOpacity
                 testID="insights-btn-jump-diary"
-                style={insightsStyles.assessmentCtaBtn}
+                style={[
+                  insightsStyles.assessmentCtaBtn,
+                  { backgroundColor: colors.surfaceInverse },
+                ]}
                 onPress={() => onNavigateTab && onNavigateTab('Diary')}
                 activeOpacity={0.8}
               >
-                <Text style={insightsStyles.assessmentCtaText}>Xem Nhật Ký Bữa Ăn ➔</Text>
+                <Text
+                  style={[
+                    insightsStyles.assessmentCtaText,
+                    { color: colors.textInverse },
+                  ]}
+                >
+                  Xem Nhật Ký Bữa Ăn →
+                </Text>
               </TouchableOpacity>
             </View>
 
-            {/* Daily Breakdown Cards (Newest First) */}
-            <Text style={insightsStyles.sectionTitle}>Chi Tiết Từng Ngày</Text>
+            {/* Daily Breakdown Cards */}
+            <Text style={[insightsStyles.sectionTitle, { color: colors.text }]}>
+              Chi Tiết Từng Ngày
+            </Text>
             {[...weekly.days].reverse().map((day) => {
-              const palette = STATUS_COLORS[day.status] || STATUS_COLORS.NONE;
+              const palette = statusColors[day.status] || statusColors.NONE;
               const deltaText =
                 day.totalKcal <= 0
                   ? palette.label
@@ -270,7 +417,11 @@ export function InsightsScreen({ onNavigateTab }) {
                   testID={`insights-day-${day.iso}`}
                   style={[
                     insightsStyles.dayRowCard,
-                    day.isToday && insightsStyles.dayRowToday,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    day.isToday && {
+                      borderWidth: 1.5,
+                      borderColor: colors.primary,
+                    },
                   ]}
                   onPress={() => handleSelectDay(day.iso)}
                   activeOpacity={0.75}
@@ -279,13 +430,20 @@ export function InsightsScreen({ onNavigateTab }) {
                     <View
                       style={[
                         insightsStyles.dayBadge,
-                        day.isToday && insightsStyles.dayBadgeToday,
+                        { backgroundColor: colors.cardMuted },
+                        day.isToday && {
+                          backgroundColor: colors.surfaceInverse,
+                        },
                       ]}
                     >
                       <Text
                         style={[
                           insightsStyles.dayBadgeName,
-                          day.isToday && insightsStyles.dayBadgeNameToday,
+                          {
+                            color: day.isToday
+                              ? colors.textInverse
+                              : colors.text,
+                          },
                         ]}
                       >
                         {day.dayNameVn}
@@ -293,25 +451,51 @@ export function InsightsScreen({ onNavigateTab }) {
                       <Text
                         style={[
                           insightsStyles.dayBadgeDate,
-                          day.isToday && insightsStyles.dayBadgeDateToday,
+                          {
+                            color: day.isToday
+                              ? colors.textInverseMuted
+                              : colors.textMuted,
+                          },
                         ]}
                       >
                         {day.dateDisplay}
                       </Text>
                     </View>
                     <View>
-                      <Text style={insightsStyles.dayKcalText}>
+                      <Text
+                        style={[
+                          insightsStyles.dayKcalText,
+                          { color: colors.text },
+                        ]}
+                      >
                         {day.totalKcal.toLocaleString()} kcal
                       </Text>
-                      <Text style={insightsStyles.dayMealCount}>
-                        {day.mealCount > 0 ? `${day.mealCount} bữa ăn` : 'Chưa có bữa ăn'}
+                      <Text
+                        style={[
+                          insightsStyles.dayMealCount,
+                          { color: colors.textMuted },
+                        ]}
+                      >
+                        {day.mealCount > 0
+                          ? `${day.mealCount} bữa ăn`
+                          : 'Chưa có bữa ăn'}
                         {day.isToday ? ' • Hôm nay' : ''}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={[insightsStyles.deltaBadge, { backgroundColor: palette.bg }]}>
-                    <Text style={[insightsStyles.deltaText, { color: palette.text }]}>
+                  <View
+                    style={[
+                      insightsStyles.deltaBadge,
+                      { backgroundColor: palette.bg },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        insightsStyles.deltaText,
+                        { color: palette.text },
+                      ]}
+                    >
                       {deltaText}
                     </Text>
                   </View>
