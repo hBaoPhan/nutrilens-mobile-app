@@ -23,9 +23,9 @@ import { ScanResultSheet } from '../components/scanner/ScanResultSheet';
 import { scannerStyles } from '../styles/scanner.styles';
 import { COLORS } from '../styles/theme';
 
-const DEFAULT_2D_GUIDANCE = '🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)';
-const DEFAULT_AR_SCANNING_GUIDANCE = '📡 Di chuyển nhẹ máy để AR nhận diện mặt bàn...';
-const DEFAULT_AR_READY_GUIDANCE = '✨ Đã khóa mặt bàn 3D — Bấm chụp để đo thể tích';
+const DEFAULT_2D_GUIDANCE = 'Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)';
+const DEFAULT_AR_SCANNING_GUIDANCE = 'Di chuyển nhẹ máy để AR nhận diện mặt bàn...';
+const DEFAULT_AR_READY_GUIDANCE = 'Đã khóa mặt bàn 3D — Bấm chụp để đo thể tích';
 
 function buildArCallouts(analysis, segItems, imgWidth, imgHeight) {
   if (!analysis || !Array.isArray(analysis.components)) return [];
@@ -442,10 +442,10 @@ export function ScannerScreen({ onClose, onScanComplete }) {
               <View style={scannerStyles.statusDot} />
               <Text style={scannerStyles.statusText}>
                 {isProcessing
-                  ? '⚡ Đang phân tích món ăn'
+                  ? 'Đang phân tích món ăn'
                   : isArActive
-                    ? '🧊 Quét AR 3D'
-                    : '📸 Quét Món Ăn'}
+                    ? 'Quét AR 3D'
+                    : 'Quét Món Ăn'}
               </Text>
             </View>
 

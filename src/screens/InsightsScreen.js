@@ -257,11 +257,16 @@ export function InsightsScreen({ onNavigateTab }) {
                 Biểu Đồ Calo 7 Ngày So Với Mục Tiêu
               </Text>
               <View style={insightsStyles.chartWrapper}>
-                <Svg width={chartW} height={chartH} viewBox={`0 0 ${chartW} ${chartH}`}>
+                <Svg
+                  width="100%"
+                  height={chartH}
+                  viewBox={`0 0 ${chartW} ${chartH}`}
+                  preserveAspectRatio="xMidYMid meet"
+                >
                   <Line
-                    x1={4}
+                    x1={10}
                     y1={goalY}
-                    x2={chartW - 4}
+                    x2={chartW - 10}
                     y2={goalY}
                     stroke={colors.textMuted}
                     strokeWidth={1.3}

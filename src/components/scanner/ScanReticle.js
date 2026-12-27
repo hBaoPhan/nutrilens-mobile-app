@@ -104,7 +104,7 @@ export function ScanReticle({ statusMessage, arTelemetry = null }) {
       {/* Floating Guidance Banner */}
       <View style={scannerStyles.guidancePill}>
         <Text style={scannerStyles.guidanceText}>
-          {statusMessage || '🎯 Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)'}
+          {statusMessage || 'Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)'}
         </Text>
       </View>
     </View>
