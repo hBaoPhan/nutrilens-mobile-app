@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { diaryStyles } from '../../styles/diary.styles';
 
 const MEAL_OPTIONS = [
@@ -23,6 +24,7 @@ export function MealLogEditModal({
   onDelete,
   onClose,
 }) {
+  const { colors } = useTheme();
   const [mealType, setMealType] = useState('LUNCH');
   const [portionScale, setPortionScale] = useState(1.0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,7 +33,9 @@ export function MealLogEditModal({
     if (visible && mealLog) {
       const normalized = String(mealLog.mealType || 'LUNCH').toUpperCase();
       setMealType(
-        ['BREAKFAST', 'LUNCH', 'DINNER'].includes(normalized) ? normalized : 'LUNCH'
+        ['BREAKFAST', 'LUNCH', 'DINNER'].includes(normalized)
+          ? normalized
+          : 'LUNCH'
       );
       setPortionScale(1.0);
     }
@@ -39,7 +43,9 @@ export function MealLogEditModal({
 
   if (!mealLog) return null;
 
-  const previewKcal = Math.round((parseFloat(mealLog.totalKcal) || 0) * portionScale);
+  const previewKcal = Math.round(
+    (parseFloat(mealLog.totalKcal) || 0) * portionScale
+  );
 
   const handleSave = async () => {
     setIsSubmitting(true);
@@ -64,13 +70,26 @@ export function MealLogEditModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={diaryStyles.modalBackdrop}>
-        <View style={diaryStyles.modalContent} testID="meal-edit-modal">
-          <Text style={diaryStyles.modalTitle}>Chỉnh Sửa Bữa Ăn</Text>
-          <Text testID="meal-edit-preview-kcal" style={diaryStyles.modalSubtitle}>
+        <View
+          style={[
+            diaryStyles.modalContent,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          testID="meal-edit-modal"
+        >
+          <Text style={[diaryStyles.modalTitle, { color: colors.text }]}>
+            Chỉnh Sửa Bữa Ăn
+          </Text>
+          <Text
+            testID="meal-edit-preview-kcal"
+            style={[diaryStyles.modalSubtitle, { color: colors.textMuted }]}
+          >
             Dự kiến sau chỉnh sửa: {previewKcal} kcal
           </Text>
 
-          <Text style={diaryStyles.portionLabel}>Đổi phân loại bữa ăn:</Text>
+          <Text style={[diaryStyles.portionLabel, { color: colors.textSecondary }]}>
+            Đổi phân loại bữa ăn:
+          </Text>
           <View style={diaryStyles.editMealTypeRow}>
             {MEAL_OPTIONS.map((m) => {
               const active = mealType === m.id;
@@ -80,14 +99,20 @@ export function MealLogEditModal({
                   testID={`edit-meal-type-${m.id}`}
                   style={[
                     diaryStyles.portionBtn,
-                    active && diaryStyles.portionBtnActive,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    active && {
+                      backgroundColor: colors.primary,
+                      borderColor: colors.primary,
+                    },
                   ]}
                   onPress={() => setMealType(m.id)}
                 >
                   <Text
                     style={[
                       diaryStyles.portionBtnText,
-                      active && diaryStyles.portionBtnTextActive,
+                      {
+                        color: active ? colors.textWhite : colors.textSecondary,
+                      },
                     ]}
                   >
                     {m.label}
@@ -97,10 +122,19 @@ export function MealLogEditModal({
             })}
           </View>
 
-          <View style={diaryStyles.portionSliderContainer}>
+          <View
+            style={[
+              diaryStyles.portionSliderContainer,
+              { backgroundColor: colors.cardMuted },
+            ]}
+          >
             <View style={diaryStyles.portionLabelRow}>
-              <Text style={diaryStyles.portionLabel}>Hệ số khẩu phần</Text>
-              <Text style={diaryStyles.portionValue}>
+              <Text
+                style={[diaryStyles.portionLabel, { color: colors.textSecondary }]}
+              >
+                Hệ số khẩu phần
+              </Text>
+              <Text style={[diaryStyles.portionValue, { color: colors.primary }]}>
                 {Math.round(portionScale * 100)}%
               </Text>
             </View>
@@ -113,14 +147,25 @@ export function MealLogEditModal({
                     testID={`edit-scale-${Math.round(ratio * 100)}`}
                     style={[
                       diaryStyles.portionBtn,
-                      active && diaryStyles.portionBtnActive,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                      },
+                      active && {
+                        backgroundColor: colors.surfaceInverse,
+                        borderColor: colors.surfaceInverse,
+                      },
                     ]}
                     onPress={() => setPortionScale(ratio)}
                   >
                     <Text
                       style={[
                         diaryStyles.portionBtnText,
-                        active && diaryStyles.portionBtnTextActive,
+                        {
+                          color: active
+                            ? colors.textInverse
+                            : colors.textSecondary,
+                        },
                       ]}
                     >
                       {ratio}x
@@ -134,16 +179,24 @@ export function MealLogEditModal({
           <View style={diaryStyles.editActionsRow}>
             <TouchableOpacity
               testID="btn-edit-delete-meal"
-              style={diaryStyles.editDeleteBtn}
+              style={[
+                diaryStyles.editDeleteBtn,
+                { backgroundColor: colors.dangerLight },
+              ]}
               onPress={handleDelete}
               disabled={isSubmitting}
             >
-              <Text style={diaryStyles.editDeleteBtnText}>Xóa Bữa</Text>
+              <Text style={[diaryStyles.editDeleteBtnText, { color: colors.danger }]}>
+                Xóa Bữa
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               testID="btn-edit-save-meal"
-              style={diaryStyles.editSaveBtn}
+              style={[
+                diaryStyles.editSaveBtn,
+                { backgroundColor: colors.success },
+              ]}
               onPress={handleSave}
               disabled={isSubmitting}
             >
@@ -160,7 +213,11 @@ export function MealLogEditModal({
             style={diaryStyles.editCancelBtn}
             onPress={onClose}
           >
-            <Text style={diaryStyles.editCancelBtnText}>Đóng</Text>
+            <Text
+              style={[diaryStyles.editCancelBtnText, { color: colors.textMuted }]}
+            >
+              Đóng
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

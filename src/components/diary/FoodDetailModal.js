@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
+import { findFoodByCode } from '../../constants/foodsData';
+import { FoodIconBadge } from '../common/FoodIconBadge';
 import { diaryStyles } from '../../styles/diary.styles';
 import { commonStyles } from '../../styles/common.styles';
-import { COLORS } from '../../styles/theme';
 
 const PORTION_OPTIONS = [0.5, 0.75, 1.0, 1.5, 2.0];
 
 export function FoodDetailModal({ visible, foodItem, onClose }) {
+  const { colors } = useTheme();
   const [portion, setPortion] = useState(1.0);
 
   if (!foodItem) return null;
 
+  const matched = findFoodByCode(foodItem.foodCode);
   const baseKcal = foodItem.calculatedKcal || foodItem.kcal || 300;
   const baseWeight = foodItem.estimatedWeightG || foodItem.weightG || 200;
   const baseVolume = foodItem.effectiveVolumeCm3 || foodItem.volumeCm3 || 210;
@@ -24,33 +29,45 @@ export function FoodDetailModal({ visible, foodItem, onClose }) {
   const adjProtein = Math.round(baseProtein * portion);
   const adjCarbs = Math.round(baseCarbs * portion);
   const adjFat = Math.round(baseFat * portion);
-
   const runningMins = Math.ceil(adjKcal / 10);
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={diaryStyles.modalBackdrop}>
-        <View style={diaryStyles.modalContent}>
-          <Text style={diaryStyles.modalHeroEmoji}>
-            {foodItem.emoji || '🍲'}
-          </Text>
-          <Text style={diaryStyles.modalTitle}>
+        <View
+          style={[
+            diaryStyles.modalContent,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <View style={diaryStyles.modalHeroBadgeWrap}>
+            <FoodIconBadge
+              iconType={foodItem.iconType || matched?.iconType}
+              bgColor={foodItem.iconBgColor || matched?.iconBgColor}
+              iconColor={foodItem.iconColor || matched?.iconColor}
+              size={56}
+            />
+          </View>
+          <Text style={[diaryStyles.modalTitle, { color: colors.text }]}>
             {foodItem.foodName || foodItem.name || foodItem.displayName}
           </Text>
-          <Text style={diaryStyles.modalSubtitle}>
+          <Text style={[diaryStyles.modalSubtitle, { color: colors.textMuted }]}>
             {adjKcal} kcal • {adjWeight}g • {adjVolume} cm³
           </Text>
 
-          {/* Portion Selector */}
-          <View style={diaryStyles.portionSliderContainer}>
+          <View
+            style={[
+              diaryStyles.portionSliderContainer,
+              { backgroundColor: colors.cardMuted },
+            ]}
+          >
             <View style={diaryStyles.portionLabelRow}>
-              <Text style={diaryStyles.portionLabel}>Điều chỉnh khẩu phần</Text>
-              <Text style={diaryStyles.portionValue}>
+              <Text
+                style={[diaryStyles.portionLabel, { color: colors.textSecondary }]}
+              >
+                Điều chỉnh khẩu phần
+              </Text>
+              <Text style={[diaryStyles.portionValue, { color: colors.primary }]}>
                 {Math.round(portion * 100)}%
               </Text>
             </View>
@@ -63,7 +80,14 @@ export function FoodDetailModal({ visible, foodItem, onClose }) {
                     key={ratio}
                     style={[
                       diaryStyles.portionBtn,
-                      isActive && diaryStyles.portionBtnActive,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                      },
+                      isActive && {
+                        backgroundColor: colors.surfaceInverse,
+                        borderColor: colors.surfaceInverse,
+                      },
                     ]}
                     onPress={() => setPortion(ratio)}
                     activeOpacity={0.7}
@@ -71,7 +95,11 @@ export function FoodDetailModal({ visible, foodItem, onClose }) {
                     <Text
                       style={[
                         diaryStyles.portionBtnText,
-                        isActive && diaryStyles.portionBtnTextActive,
+                        {
+                          color: isActive
+                            ? colors.textInverse
+                            : colors.textSecondary,
+                        },
                       ]}
                     >
                       {Math.round(ratio * 100)}%
@@ -82,56 +110,75 @@ export function FoodDetailModal({ visible, foodItem, onClose }) {
             </View>
           </View>
 
-          {/* Macros Distribution */}
-          <View style={diaryStyles.cardSummaryRow}>
+          <View
+            style={[
+              diaryStyles.cardSummaryRow,
+              { borderTopColor: colors.borderLight },
+            ]}
+          >
             <View style={diaryStyles.macroPillsRow}>
               <View
                 style={[
                   diaryStyles.macroPill,
-                  { backgroundColor: COLORS.proteinBg, paddingVertical: 6, paddingHorizontal: 12 },
+                  diaryStyles.macroPillLarge,
+                  { backgroundColor: colors.proteinBg },
                 ]}
               >
-                <Text style={[diaryStyles.macroPillText, { color: COLORS.protein, fontSize: 13 }]}>
+                <Text style={[diaryStyles.macroPillText, { color: colors.protein }]}>
                   {adjProtein}g Đạm
                 </Text>
               </View>
               <View
                 style={[
                   diaryStyles.macroPill,
-                  { backgroundColor: COLORS.carbsBg, paddingVertical: 6, paddingHorizontal: 12 },
+                  diaryStyles.macroPillLarge,
+                  { backgroundColor: colors.carbsBg },
                 ]}
               >
-                <Text style={[diaryStyles.macroPillText, { color: COLORS.carbs, fontSize: 13 }]}>
+                <Text style={[diaryStyles.macroPillText, { color: colors.carbs }]}>
                   {adjCarbs}g Carb
                 </Text>
               </View>
               <View
                 style={[
                   diaryStyles.macroPill,
-                  { backgroundColor: COLORS.fatBg, paddingVertical: 6, paddingHorizontal: 12 },
+                  diaryStyles.macroPillLarge,
+                  { backgroundColor: colors.fatBg },
                 ]}
               >
-                <Text style={[diaryStyles.macroPillText, { color: COLORS.fat, fontSize: 13 }]}>
+                <Text style={[diaryStyles.macroPillText, { color: colors.fat }]}>
                   {adjFat}g Béo
                 </Text>
               </View>
             </View>
           </View>
 
-          {/* Burn Exercise Info */}
-          <View style={[diaryStyles.exerciseFooter, { marginVertical: 16 }]}>
-            <Text style={diaryStyles.exerciseText}>
-              🔥 Cần 🏃 {runningMins} phút chạy bộ để tiêu hao {adjKcal} kcal này
+          <View
+            style={[
+              diaryStyles.exerciseFooter,
+              diaryStyles.exerciseFooterSpaced,
+              { backgroundColor: colors.successBg },
+            ]}
+          >
+            <Ionicons name="fitness-outline" size={16} color={colors.success} />
+            <Text style={[diaryStyles.exerciseText, { color: colors.success }]}>
+              Cần {runningMins} phút chạy bộ để tiêu hao {adjKcal} kcal này
             </Text>
           </View>
 
-          {/* Close Button */}
           <TouchableOpacity
-            style={commonStyles.btnPrimary}
+            style={[
+              commonStyles.btnPrimary,
+              { backgroundColor: colors.surfaceInverse },
+            ]}
             onPress={onClose}
             activeOpacity={0.8}
           >
-            <Text style={commonStyles.btnPrimaryText}>Đóng</Text>
+            <Text
+              style={[commonStyles.btnPrimaryText, { color: colors.textInverse }]}
+            >
+              Đóng
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

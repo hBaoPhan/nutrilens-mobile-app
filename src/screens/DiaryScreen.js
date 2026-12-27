@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import { DateStrip } from '../components/diary/DateStrip';
@@ -18,9 +19,9 @@ import { MealLogEditModal } from '../components/diary/MealLogEditModal';
 import { FoodDetailModal } from '../components/diary/FoodDetailModal';
 import { commonStyles } from '../styles/common.styles';
 import { diaryStyles } from '../styles/diary.styles';
-import { COLORS } from '../styles/theme';
 
 export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
+  const { colors } = useTheme();
   const { isAuthenticated } = useAuth();
   const {
     selectedDate,
@@ -52,18 +53,28 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
   };
 
   return (
-    <SafeAreaView style={commonStyles.safeArea}>
+    <SafeAreaView
+      style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
+    >
       {/* Top Bar with Calendar Date Picker Trigger */}
       <View style={diaryStyles.diaryTopBar}>
-        <Text style={diaryStyles.diaryTopTitle}>Nhật Ký Dinh Dưỡng</Text>
+        <Text style={[diaryStyles.diaryTopTitle, { color: colors.text }]}>
+          Nhật Ký Dinh Dưỡng
+        </Text>
         <TouchableOpacity
           testID="btn-open-calendar"
-          style={diaryStyles.calendarTriggerBtn}
+          style={[
+            diaryStyles.calendarTriggerBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
           onPress={() => setCalendarVisible(true)}
           activeOpacity={0.75}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
-          <Ionicons name="calendar" size={14} color={COLORS.primaryDark} />
-          <Text style={diaryStyles.calendarTriggerText}>{selectedDate}</Text>
+          <Ionicons name="calendar-outline" size={15} color={colors.primary} />
+          <Text style={[diaryStyles.calendarTriggerText, { color: colors.text }]}>
+            {selectedDate}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -88,18 +99,47 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
         }
       >
         {!isAuthenticated ? (
-          <View testID="diary-guest-empty" style={diaryStyles.emptyCard}>
-            <Text style={diaryStyles.emptyEmoji}>🔑</Text>
-            <Text style={diaryStyles.emptyTitle}>Chưa Đăng Nhập Tài Khoản</Text>
-            <Text style={diaryStyles.emptySubtitle}>
+          <View
+            testID="diary-guest-empty"
+            style={[
+              diaryStyles.emptyCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View
+              style={[
+                diaryStyles.emptyIconBadge,
+                { backgroundColor: colors.cardMuted },
+              ]}
+            >
+              <Ionicons
+                name="lock-closed-outline"
+                size={26}
+                color={colors.textSecondary}
+              />
+            </View>
+            <Text style={[diaryStyles.emptyTitle, { color: colors.text }]}>
+              Chưa Đăng Nhập Tài Khoản
+            </Text>
+            <Text style={[diaryStyles.emptySubtitle, { color: colors.textMuted }]}>
               Vui lòng đăng nhập hoặc đăng ký tài khoản để theo dõi nhật ký bữa ăn cá nhân theo ngày.
             </Text>
             <TouchableOpacity
-              style={diaryStyles.emptyActionBtn}
+              style={[
+                diaryStyles.emptyActionBtn,
+                { backgroundColor: colors.surfaceInverse },
+              ]}
               onPress={() => onNavigateTab && onNavigateTab('Profile')}
               activeOpacity={0.8}
             >
-              <Text style={diaryStyles.emptyActionBtnText}>Đăng Nhập Ngay</Text>
+              <Text
+                style={[
+                  diaryStyles.emptyActionBtnText,
+                  { color: colors.textInverse },
+                ]}
+              >
+                Đăng Nhập Ngay
+              </Text>
             </TouchableOpacity>
           </View>
         ) : mealLogs.length > 0 ? (
@@ -113,18 +153,41 @@ export function DiaryScreen({ onNavigateTab, onOpenScanner }) {
             />
           ))
         ) : (
-          <View testID="diary-no-meals" style={diaryStyles.emptyCard}>
-            <Text style={diaryStyles.emptyEmoji}>🍽️</Text>
-            <Text style={diaryStyles.emptyTitle}>Chưa có bản ghi nào</Text>
-            <Text style={diaryStyles.emptySubtitle}>
+          <View
+            testID="diary-no-meals"
+            style={[
+              diaryStyles.emptyCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View
+              style={[
+                diaryStyles.emptyIconBadge,
+                { backgroundColor: colors.primarySoft },
+              ]}
+            >
+              <Ionicons
+                name="restaurant-outline"
+                size={26}
+                color={colors.primary}
+              />
+            </View>
+            <Text style={[diaryStyles.emptyTitle, { color: colors.text }]}>
+              Chưa có bản ghi nào
+            </Text>
+            <Text style={[diaryStyles.emptySubtitle, { color: colors.textMuted }]}>
               Bạn chưa ghi nhận bữa ăn nào cho ngày này. Hãy hướng camera để quét đĩa thức ăn ngay!
             </Text>
             <TouchableOpacity
-              style={diaryStyles.emptyActionBtn}
+              style={[
+                diaryStyles.emptyActionBtn,
+                { backgroundColor: colors.primary },
+              ]}
               onPress={onOpenScanner}
               activeOpacity={0.8}
             >
-              <Text style={diaryStyles.emptyActionBtnText}>📸 Quét Món Ăn Ngay</Text>
+              <Ionicons name="scan" size={18} color={colors.textWhite} />
+              <Text style={diaryStyles.emptyActionBtnText}>Quét Món Ăn Ngay</Text>
             </TouchableOpacity>
           </View>
         )}

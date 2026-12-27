@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { View, Text, Modal, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
 import {
   buildCalendarMonthGrid,
   formatMonthTitleVn,
@@ -8,7 +10,6 @@ import {
   DAY_GOAL_STATUS,
 } from '../../utils/calendarUtils';
 import { diaryStyles } from '../../styles/diary.styles';
-import { COLORS } from '../../styles/theme';
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -20,10 +21,15 @@ export function CalendarDatePickerModal({
   onSelectDate,
   onClose,
 }) {
+  const { colors } = useTheme();
+
   const parsed = useMemo(() => {
     const parts = String(selectedDate || '').split('-');
     if (parts.length === 3) {
-      return { year: parseInt(parts[0], 10), month: parseInt(parts[1], 10) - 1 };
+      return {
+        year: parseInt(parts[0], 10),
+        month: parseInt(parts[1], 10) - 1,
+      };
     }
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -59,40 +65,57 @@ export function CalendarDatePickerModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={diaryStyles.calendarBackdrop}>
-        <View style={diaryStyles.calendarCard} testID="calendar-picker-modal">
-          {/* Header */}
+        <View
+          style={[
+            diaryStyles.calendarCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          testID="calendar-picker-modal"
+        >
           <View style={diaryStyles.calendarHeader}>
             <TouchableOpacity
               testID="calendar-prev-month"
-              style={diaryStyles.calendarNavBtn}
+              style={[
+                diaryStyles.calendarNavBtn,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={() => changeMonth(-1)}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={diaryStyles.calendarNavBtnText}>‹</Text>
+              <Ionicons name="chevron-back" size={18} color={colors.text} />
             </TouchableOpacity>
 
-            <Text testID="calendar-month-title" style={diaryStyles.calendarTitle}>
+            <Text
+              testID="calendar-month-title"
+              style={[diaryStyles.calendarTitle, { color: colors.text }]}
+            >
               {formatMonthTitleVn(viewYear, viewMonth)}
             </Text>
 
             <TouchableOpacity
               testID="calendar-next-month"
-              style={diaryStyles.calendarNavBtn}
+              style={[
+                diaryStyles.calendarNavBtn,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={() => changeMonth(1)}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={diaryStyles.calendarNavBtnText}>›</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.text} />
             </TouchableOpacity>
           </View>
 
-          {/* Weekday labels */}
           <View style={diaryStyles.calendarWeekRow}>
             {WEEKDAYS.map((day) => (
-              <Text key={day} style={diaryStyles.calendarWeekText}>
+              <Text
+                key={day}
+                style={[diaryStyles.calendarWeekText, { color: colors.textMuted }]}
+              >
                 {day}
               </Text>
             ))}
           </View>
 
-          {/* Days grid */}
           <View style={diaryStyles.calendarGrid}>
             {cells.map((cell) => {
               if (cell.empty) {
@@ -100,12 +123,15 @@ export function CalendarDatePickerModal({
               }
 
               const isSelected = cell.iso === selectedDate;
-              const status = getDayGoalStatus(dailyKcalMap[cell.iso] || 0, dailyGoal);
+              const status = getDayGoalStatus(
+                dailyKcalMap[cell.iso] || 0,
+                dailyGoal
+              );
               const dotColor =
                 status === DAY_GOAL_STATUS.ACHIEVED
-                  ? COLORS.goalAchieved
+                  ? colors.goalAchieved
                   : status === DAY_GOAL_STATUS.WARNING
-                    ? COLORS.goalWarning
+                    ? colors.goalWarning
                     : 'transparent';
 
               return (
@@ -114,8 +140,11 @@ export function CalendarDatePickerModal({
                   testID={`calendar-day-${cell.iso}`}
                   style={[
                     diaryStyles.calendarCell,
-                    cell.isToday && diaryStyles.calendarCellToday,
-                    isSelected && diaryStyles.calendarCellSelected,
+                    cell.isToday && {
+                      borderWidth: 1.5,
+                      borderColor: colors.primary,
+                    },
+                    isSelected && { backgroundColor: colors.surfaceInverse },
                   ]}
                   onPress={() => {
                     onSelectDate(cell.iso);
@@ -125,7 +154,7 @@ export function CalendarDatePickerModal({
                   <Text
                     style={[
                       diaryStyles.calendarCellText,
-                      isSelected && diaryStyles.calendarCellTextSelected,
+                      { color: isSelected ? colors.textInverse : colors.text },
                     ]}
                   >
                     {cell.dayNum}
@@ -133,7 +162,9 @@ export function CalendarDatePickerModal({
                   <View
                     style={[
                       diaryStyles.calendarGoalDot,
-                      { backgroundColor: isSelected ? COLORS.textWhite : dotColor },
+                      {
+                        backgroundColor: isSelected ? colors.primary : dotColor,
+                      },
                     ]}
                   />
                 </TouchableOpacity>
@@ -141,44 +172,76 @@ export function CalendarDatePickerModal({
             })}
           </View>
 
-          {/* Legend */}
           <View style={diaryStyles.calendarLegendRow}>
             <View style={diaryStyles.calendarLegendItem}>
               <View
                 style={[
                   diaryStyles.calendarGoalDot,
-                  { backgroundColor: COLORS.goalAchieved },
+                  { backgroundColor: colors.goalAchieved },
                 ]}
               />
-              <Text style={diaryStyles.calendarLegendText}>Đạt mục tiêu</Text>
+              <Text
+                style={[
+                  diaryStyles.calendarLegendText,
+                  { color: colors.textMuted },
+                ]}
+              >
+                Đạt mục tiêu
+              </Text>
             </View>
             <View style={diaryStyles.calendarLegendItem}>
               <View
                 style={[
                   diaryStyles.calendarGoalDot,
-                  { backgroundColor: COLORS.goalWarning },
+                  { backgroundColor: colors.goalWarning },
                 ]}
               />
-              <Text style={diaryStyles.calendarLegendText}>Vượt calo</Text>
+              <Text
+                style={[
+                  diaryStyles.calendarLegendText,
+                  { color: colors.textMuted },
+                ]}
+              >
+                Vượt calo
+              </Text>
             </View>
           </View>
 
-          {/* Footer actions */}
           <View style={diaryStyles.calendarFooterRow}>
             <TouchableOpacity
               testID="calendar-btn-today"
-              style={diaryStyles.calendarSecondaryBtn}
+              style={[
+                diaryStyles.calendarSecondaryBtn,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={handleJumpToday}
             >
-              <Text style={diaryStyles.calendarSecondaryBtnText}>Hôm Nay</Text>
+              <Text
+                style={[
+                  diaryStyles.calendarSecondaryBtnText,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Hôm Nay
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               testID="calendar-btn-close"
-              style={diaryStyles.calendarPrimaryBtn}
+              style={[
+                diaryStyles.calendarPrimaryBtn,
+                { backgroundColor: colors.surfaceInverse },
+              ]}
               onPress={onClose}
             >
-              <Text style={diaryStyles.calendarPrimaryBtnText}>Đóng</Text>
+              <Text
+                style={[
+                  diaryStyles.calendarPrimaryBtnText,
+                  { color: colors.textInverse },
+                ]}
+              >
+                Đóng
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

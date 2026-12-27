@@ -6,36 +6,34 @@ export const chatbotStyles = StyleSheet.create({
   fabWrapper: {
     position: 'absolute',
     right: 16,
-    bottom: 84,
+    bottom: 86,
     zIndex: 20,
   },
   fabRing: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: COLORS.card,
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: '#1D2320',
+    borderWidth: 1.5,
+    borderColor: '#34D399',
     alignItems: 'center',
     justifyContent: 'center',
-    ...SHADOWS.elevated,
+    ...SHADOWS.modal,
   },
   fabInner: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: COLORS.chatbotPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   fabOnlineDot: {
     position: 'absolute',
-    top: 2,
-    right: 2,
+    top: -3,
+    right: -3,
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: COLORS.chatbotOnline,
+    backgroundColor: '#34D399',
     borderWidth: 2,
-    borderColor: COLORS.card,
+    borderColor: '#1D2320',
   },
 
   // Slide-up Drawer Modal
@@ -50,10 +48,12 @@ export const chatbotStyles = StyleSheet.create({
     borderTopRightRadius: RADIUS.xxl,
     height: '84%',
     overflow: 'hidden',
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
     ...SHADOWS.modal,
   },
   drawerHeader: {
-    backgroundColor: COLORS.chatbotPrimary,
+    backgroundColor: '#1D2320',
     paddingHorizontal: SPACING.base,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
@@ -69,8 +69,10 @@ export const chatbotStyles = StyleSheet.create({
   drawerAvatar: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 12,
+    backgroundColor: '#2A342F',
+    borderWidth: 1,
+    borderColor: '#3A4740',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -81,11 +83,12 @@ export const chatbotStyles = StyleSheet.create({
   drawerTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: COLORS.textWhite,
+    color: '#F7F8F6',
   },
   drawerStatus: {
     fontSize: 12,
-    color: COLORS.primaryLight,
+    color: '#86EFAC',
+    fontWeight: '600',
     marginTop: 2,
   },
   drawerHeaderActions: {
@@ -94,26 +97,30 @@ export const chatbotStyles = StyleSheet.create({
     gap: 8,
   },
   headerIconBtn: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: RADIUS.md,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   // Summary Banner & Load More
   summaryBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: COLORS.chatbotSurface,
     paddingHorizontal: SPACING.base,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.primaryLight,
+    borderBottomColor: COLORS.border,
   },
   summaryBannerText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.primaryDark,
+    fontWeight: '700',
+    color: COLORS.success,
     textAlign: 'center',
   },
   loadMoreBtn: {
@@ -123,6 +130,8 @@ export const chatbotStyles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: RADIUS.full,
     marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   loadMoreText: {
     fontSize: 13,
@@ -145,7 +154,7 @@ export const chatbotStyles = StyleSheet.create({
   },
   bubbleUser: {
     maxWidth: '84%',
-    backgroundColor: COLORS.chatbotPrimary,
+    backgroundColor: COLORS.primary,
     borderRadius: RADIUS.xl,
     borderBottomRightRadius: 4,
     paddingHorizontal: 14,
@@ -153,11 +162,13 @@ export const chatbotStyles = StyleSheet.create({
   },
   bubbleAssistant: {
     maxWidth: '88%',
-    backgroundColor: COLORS.cardMuted,
+    backgroundColor: COLORS.card,
     borderRadius: RADIUS.xl,
     borderBottomLeftRadius: 4,
     paddingHorizontal: 14,
     paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   bubbleTextUser: {
     fontSize: 15,
@@ -175,12 +186,12 @@ export const chatbotStyles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // Auto-sized Scrollable Quick Prompt Chips (Unity 7094efb)
+  // Auto-sized Scrollable Quick Prompt Chips
   quickPromptsBar: {
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-    backgroundColor: COLORS.background,
+    borderTopColor: COLORS.border,
+    backgroundColor: COLORS.card,
   },
   quickPromptsContent: {
     paddingHorizontal: SPACING.md,
@@ -188,9 +199,9 @@ export const chatbotStyles = StyleSheet.create({
     gap: 8,
   },
   quickPromptChip: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
     borderWidth: 1,
-    borderColor: COLORS.primaryLight,
+    borderColor: COLORS.border,
     borderRadius: RADIUS.full,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -199,7 +210,7 @@ export const chatbotStyles = StyleSheet.create({
   quickPromptText: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.primaryDark,
+    color: COLORS.text,
   },
 
   // Input Bar
@@ -225,14 +236,14 @@ export const chatbotStyles = StyleSheet.create({
     maxHeight: 96,
   },
   sendBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: COLORS.chatbotPrimary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sendBtnDisabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 });

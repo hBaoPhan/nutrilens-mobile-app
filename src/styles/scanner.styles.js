@@ -1,5 +1,5 @@
 import { StyleSheet, Dimensions } from 'react-native';
-import { COLORS, SPACING, RADIUS, SHADOWS } from './theme';
+import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 const { width } = Dimensions.get('window');
 const SCAN_FRAME_SIZE = Math.min(width * 0.72, 280);
@@ -67,12 +67,12 @@ export const scannerStyles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  // Corner Brackets
+  // Corner Brackets (Culinary Precision Orange when locked)
   cornerBracket: {
     position: 'absolute',
-    width: 28,
-    height: 28,
-    borderColor: '#10B981', // Emerald green viewfinder
+    width: 30,
+    height: 30,
+    borderColor: COLORS.primary,
   },
   cornerTL: {
     top: 0,
@@ -307,27 +307,29 @@ export const scannerStyles = StyleSheet.create({
 
   // Total summary banner in sheet
   totalSummaryBanner: {
-    backgroundColor: COLORS.cardAlt,
+    backgroundColor: COLORS.cardMuted,
     padding: SPACING.md,
     borderRadius: RADIUS.lg,
     marginVertical: SPACING.sm,
     flexDirection: 'row',
     justifyContent: 'space-around',
     borderWidth: 1,
-    borderColor: '#D4E6F1',
+    borderColor: COLORS.border,
   },
   totalSummaryCol: {
     alignItems: 'center',
   },
   totalSummaryLabel: {
     fontSize: 11,
+    fontWeight: '700',
     color: COLORS.textMuted,
-    marginBottom: 2,
+    marginBottom: 3,
   },
   totalSummaryVal: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '900',
     color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
   },
 
   // Meal Type Selector in Sheet
@@ -338,21 +340,24 @@ export const scannerStyles = StyleSheet.create({
   },
   mealSelectBtn: {
     flex: 1,
+    minHeight: 40,
     paddingVertical: 8,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.cardMuted,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   mealSelectBtnActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceInverse,
   },
   mealSelectBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textMuted,
+    ...TYPOGRAPHY.tabularNums,
   },
   mealSelectBtnTextActive: {
-    color: COLORS.textWhite,
+    color: COLORS.textInverse,
   },
 
   // Sheet action buttons
@@ -363,26 +368,30 @@ export const scannerStyles = StyleSheet.create({
   },
   sheetCancelBtn: {
     flex: 1,
+    minHeight: 46,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.cardMuted,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   sheetCancelBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textSecondary,
   },
   sheetSaveBtn: {
     flex: 2,
+    minHeight: 46,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.lg,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.success,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   sheetSaveBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.textWhite,
   },
 
@@ -449,8 +458,8 @@ export const scannerStyles = StyleSheet.create({
     borderRadius: RADIUS.full,
   },
   arTogglePillActive: {
-    backgroundColor: 'rgba(13, 148, 136, 0.85)',
-    borderColor: '#5EEAD4',
+    backgroundColor: 'rgba(2, 132, 199, 0.88)',
+    borderColor: '#7DD3FC',
   },
   arToggleText: {
     color: '#FFFFFF',
@@ -472,26 +481,27 @@ export const scannerStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(17, 21, 19, 0.8)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.4)',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   arTelemetryChipLidar: {
-    backgroundColor: 'rgba(13, 148, 136, 0.82)',
-    borderColor: '#5EEAD4',
+    backgroundColor: 'rgba(2, 132, 199, 0.86)',
+    borderColor: '#7DD3FC',
   },
   arTelemetryChipGood: {
-    backgroundColor: 'rgba(5, 150, 105, 0.82)',
-    borderColor: '#6EE7B7',
+    backgroundColor: 'rgba(21, 128, 61, 0.86)',
+    borderColor: '#86EFAC',
   },
   arTelemetryChipWarn: {
-    backgroundColor: 'rgba(217, 119, 6, 0.82)',
-    borderColor: '#FCD34D',
+    backgroundColor: 'rgba(217, 119, 6, 0.86)',
+    borderColor: '#FDE68A',
   },
   arTelemetryChipText: {
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
+    ...TYPOGRAPHY.tabularNums,
   },
   cornerBracketScanning: {
     borderColor: '#F59E0B',
@@ -504,7 +514,7 @@ export const scannerStyles = StyleSheet.create({
     borderRadius: RADIUS.sm,
   },
   arSourceBadgeLidar: {
-    backgroundColor: '#CCFBF1',
+    backgroundColor: COLORS.waterBg,
   },
   arSourceBadgeDepthAi: {
     backgroundColor: '#EDE9FE',
@@ -513,12 +523,12 @@ export const scannerStyles = StyleSheet.create({
     backgroundColor: '#FEF3C7',
   },
   arSourceBadge2d: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: COLORS.cardMuted,
   },
   arSourceBadgeTextLidar: {
-    color: '#0F766E',
+    color: COLORS.waterDark,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   arSourceBadgeTextDepthAi: {
     color: '#6D28D9',

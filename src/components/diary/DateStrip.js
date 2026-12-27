@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { diaryStyles } from '../../styles/diary.styles';
 
 const VN_DAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export function DateStrip({ selectedDate, onSelectDate }) {
-  // Generate a 14-day window: 7 days ago to 6 days ahead
+  const { colors } = useTheme();
+
   const dates = useMemo(() => {
     const list = [];
     const base = new Date();
@@ -39,7 +41,11 @@ export function DateStrip({ selectedDate, onSelectDate }) {
               key={item.iso}
               style={[
                 diaryStyles.dateItem,
-                isSelected && diaryStyles.dateItemSelected,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                isSelected && {
+                  backgroundColor: colors.surfaceInverse,
+                  borderColor: colors.surfaceInverse,
+                },
               ]}
               onPress={() => onSelectDate(item.iso)}
               activeOpacity={0.7}
@@ -47,7 +53,11 @@ export function DateStrip({ selectedDate, onSelectDate }) {
               <Text
                 style={[
                   diaryStyles.dateItemDayName,
-                  isSelected && diaryStyles.dateItemDayNameSelected,
+                  {
+                    color: isSelected
+                      ? colors.textInverseMuted
+                      : colors.textMuted,
+                  },
                 ]}
               >
                 {item.dayName}
@@ -55,14 +65,19 @@ export function DateStrip({ selectedDate, onSelectDate }) {
               <Text
                 style={[
                   diaryStyles.dateItemDayNumber,
-                  isSelected && diaryStyles.dateItemDayNumberSelected,
+                  { color: isSelected ? colors.textInverse : colors.text },
                 ]}
               >
                 {item.dayNum}
               </Text>
-              {item.isToday && !isSelected && (
-                <View style={diaryStyles.todayIndicator} />
-              )}
+              {item.isToday ? (
+                <View
+                  style={[
+                    diaryStyles.todayIndicator,
+                    { backgroundColor: colors.primary },
+                  ]}
+                />
+              ) : null}
             </TouchableOpacity>
           );
         })}

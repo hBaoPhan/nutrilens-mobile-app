@@ -7,11 +7,12 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { profileStyles } from '../../styles/profile.styles';
 import { commonStyles } from '../../styles/common.styles';
-import { COLORS } from '../../styles/theme';
 
 export function ChangePasswordModal({ visible, onSubmit, onClose }) {
+  const { colors } = useTheme();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -43,50 +44,113 @@ export function ChangePasswordModal({ visible, onSubmit, onClose }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={profileStyles.modalBackdrop}>
-        <View style={profileStyles.modalCard} testID="change-password-modal">
-          <Text style={profileStyles.modalTitle}>Đổi Mật Khẩu</Text>
+        <View
+          style={[
+            profileStyles.modalCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          testID="change-password-modal"
+        >
+          <Text style={[profileStyles.modalTitle, { color: colors.text }]}>
+            Đổi Mật Khẩu
+          </Text>
 
           {error ? (
-            <View testID="change-password-error" style={profileStyles.errorBanner}>
-              <Text style={profileStyles.errorBannerText}>{error}</Text>
+            <View
+              testID="change-password-error"
+              style={[
+                profileStyles.errorBanner,
+                { backgroundColor: colors.dangerLight },
+              ]}
+            >
+              <Text
+                style={[
+                  profileStyles.errorBannerText,
+                  { color: colors.danger },
+                ]}
+              >
+                {error}
+              </Text>
             </View>
           ) : null}
 
           <View style={commonStyles.inputGroup}>
-            <Text style={commonStyles.inputLabel}>Mật khẩu hiện tại</Text>
+            <Text
+              style={[
+                commonStyles.inputLabel,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Mật khẩu hiện tại
+            </Text>
             <TextInput
               testID="input-current-password"
-              style={commonStyles.input}
+              style={[
+                commonStyles.input,
+                {
+                  backgroundColor: colors.cardMuted,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               value={currentPassword}
               onChangeText={setCurrentPassword}
               placeholder="••••••••"
-              placeholderTextColor={COLORS.textLight}
+              placeholderTextColor={colors.textLight}
               secureTextEntry
             />
           </View>
 
           <View style={commonStyles.inputGroup}>
-            <Text style={commonStyles.inputLabel}>Mật khẩu mới</Text>
+            <Text
+              style={[
+                commonStyles.inputLabel,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Mật khẩu mới
+            </Text>
             <TextInput
               testID="input-new-password"
-              style={commonStyles.input}
+              style={[
+                commonStyles.input,
+                {
+                  backgroundColor: colors.cardMuted,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               value={newPassword}
               onChangeText={setNewPassword}
               placeholder="Tối thiểu 6 ký tự"
-              placeholderTextColor={COLORS.textLight}
+              placeholderTextColor={colors.textLight}
               secureTextEntry
             />
           </View>
 
           <View style={commonStyles.inputGroup}>
-            <Text style={commonStyles.inputLabel}>Xác nhận mật khẩu mới</Text>
+            <Text
+              style={[
+                commonStyles.inputLabel,
+                { color: colors.textSecondary },
+              ]}
+            >
+              Xác nhận mật khẩu mới
+            </Text>
             <TextInput
               testID="input-confirm-password"
-              style={commonStyles.input}
+              style={[
+                commonStyles.input,
+                {
+                  backgroundColor: colors.cardMuted,
+                  color: colors.text,
+                  borderColor: colors.border,
+                },
+              ]}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               placeholder="Nhập lại mật khẩu mới"
-              placeholderTextColor={COLORS.textLight}
+              placeholderTextColor={colors.textLight}
               secureTextEntry
             />
           </View>
@@ -94,22 +158,42 @@ export function ChangePasswordModal({ visible, onSubmit, onClose }) {
           <View style={profileStyles.modalActionsRow}>
             <TouchableOpacity
               testID="btn-password-cancel"
-              style={profileStyles.modalCancelBtn}
+              style={[
+                profileStyles.modalCancelBtn,
+                { backgroundColor: colors.cardMuted },
+              ]}
               onPress={onClose}
               disabled={saving}
             >
-              <Text style={profileStyles.modalCancelBtnText}>Hủy</Text>
+              <Text
+                style={[
+                  profileStyles.modalCancelBtnText,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                Hủy
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID="btn-password-save"
-              style={profileStyles.modalConfirmBtn}
+              style={[
+                profileStyles.modalConfirmBtn,
+                { backgroundColor: colors.surfaceInverse },
+              ]}
               onPress={handleSubmit}
               disabled={saving}
             >
               {saving ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.textInverse} size="small" />
               ) : (
-                <Text style={profileStyles.modalConfirmBtnText}>Đổi Mật Khẩu</Text>
+                <Text
+                  style={[
+                    profileStyles.modalConfirmBtnText,
+                    { color: colors.textInverse },
+                  ]}
+                >
+                  Đổi Mật Khẩu
+                </Text>
               )}
             </TouchableOpacity>
           </View>

@@ -1,27 +1,26 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
+import { findFoodByCode } from '../../constants/foodsData';
+import { FoodIconBadge } from '../common/FoodIconBadge';
 import { diaryStyles } from '../../styles/diary.styles';
-import { COLORS } from '../../styles/theme';
 
 export function MealLogCard({ log, onEdit, onDelete, onSelectFoodItem }) {
+  const { colors } = useTheme();
   const mealType = (log.mealType || 'Bữa Ăn').toUpperCase();
 
-  let badgeColor = COLORS.primaryLight;
-  let badgeTextColor = COLORS.primaryDark;
+  let ribbonColor = colors.primary;
   let badgeLabel = 'Bữa Ăn';
 
   if (mealType.includes('BREAKFAST') || mealType.includes('SÁNG')) {
-    badgeColor = '#FEF3C7';
-    badgeTextColor = '#B45309';
+    ribbonColor = colors.breakfast;
     badgeLabel = 'Bữa Sáng';
   } else if (mealType.includes('LUNCH') || mealType.includes('TRƯA')) {
-    badgeColor = '#FEF9C3';
-    badgeTextColor = '#854D0E';
+    ribbonColor = colors.lunch;
     badgeLabel = 'Bữa Trưa';
   } else if (mealType.includes('DINNER') || mealType.includes('TỐI')) {
-    badgeColor = '#FFEDD5';
-    badgeTextColor = '#C2410C';
+    ribbonColor = colors.dinner;
     badgeLabel = 'Bữa Tối';
   }
 
@@ -32,8 +31,10 @@ export function MealLogCard({ log, onEdit, onDelete, onSelectFoodItem }) {
       })
     : '';
 
-  const runningMins = log.runningMinutesNeeded || Math.ceil((log.totalKcal || 0) / 10);
-  const walkingMins = log.walkingMinutesNeeded || Math.ceil((log.totalKcal || 0) / 4.5);
+  const runningMins =
+    log.runningMinutesNeeded || Math.ceil((log.totalKcal || 0) / 10);
+  const walkingMins =
+    log.walkingMinutesNeeded || Math.ceil((log.totalKcal || 0) / 4.5);
 
   const confirmDelete = () => {
     Alert.alert(
@@ -51,16 +52,35 @@ export function MealLogCard({ log, onEdit, onDelete, onSelectFoodItem }) {
   };
 
   return (
-    <View style={diaryStyles.mealCard} testID={`meal-log-card-${log.id}`}>
+    <View
+      style={[
+        diaryStyles.mealCard,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderTopColor: ribbonColor,
+        },
+      ]}
+      testID={`meal-log-card-${log.id}`}
+    >
       {/* Header */}
-      <View style={diaryStyles.mealHeader}>
+      <View
+        style={[
+          diaryStyles.mealHeader,
+          { borderBottomColor: colors.borderLight },
+        ]}
+      >
         <View style={diaryStyles.mealHeaderLeft}>
-          <View style={[diaryStyles.mealTypeBadge, { backgroundColor: badgeColor }]}>
-            <Text style={[diaryStyles.mealTypeBadgeText, { color: badgeTextColor }]}>
-              {badgeLabel}
-            </Text>
+          <View
+            style={[diaryStyles.mealTypeBadge, { backgroundColor: ribbonColor }]}
+          >
+            <Text style={diaryStyles.mealTypeBadgeText}>{badgeLabel}</Text>
           </View>
-          {timeStr ? <Text style={diaryStyles.mealTimeText}>{timeStr}</Text> : null}
+          {timeStr ? (
+            <Text style={[diaryStyles.mealTimeText, { color: colors.textMuted }]}>
+              {timeStr}
+            </Text>
+          ) : null}
         </View>
 
         <View style={diaryStyles.mealHeaderActions}>
@@ -69,9 +89,14 @@ export function MealLogCard({ log, onEdit, onDelete, onSelectFoodItem }) {
               testID={`btn-edit-log-${log.id}`}
               style={diaryStyles.mealDeleteBtn}
               onPress={() => onEdit(log)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Chỉnh sửa bữa ăn"
             >
-              <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+              <Ionicons
+                name="create-outline"
+                size={19}
+                color={colors.textSecondary}
+              />
             </TouchableOpacity>
           ) : null}
 
@@ -79,84 +104,121 @@ export function MealLogCard({ log, onEdit, onDelete, onSelectFoodItem }) {
             testID={`btn-delete-log-${log.id}`}
             style={diaryStyles.mealDeleteBtn}
             onPress={confirmDelete}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Xóa bữa ăn"
           >
-            <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
+            <Ionicons name="trash-outline" size={19} color={colors.danger} />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Dish Items */}
       {log.items && log.items.length > 0 ? (
-        log.items.map((item, index) => (
-          <TouchableOpacity
-            key={item.id || index}
-            testID={`meal-item-${log.id}-${index}`}
-            style={diaryStyles.dishRow}
-            onPress={() => onSelectFoodItem && onSelectFoodItem(item)}
-            activeOpacity={0.7}
-          >
-            <Text style={diaryStyles.dishEmoji}>{item.emoji || '🍲'}</Text>
-            <View style={diaryStyles.dishInfo}>
-              <Text style={diaryStyles.dishTitle}>
-                {item.foodName || item.foodCode}
+        log.items.map((item, index) => {
+          const matched = findFoodByCode(item.foodCode);
+          return (
+            <TouchableOpacity
+              key={item.id || index}
+              testID={`meal-item-${log.id}-${index}`}
+              style={diaryStyles.dishRow}
+              onPress={() => onSelectFoodItem && onSelectFoodItem(item)}
+              activeOpacity={0.7}
+            >
+              <FoodIconBadge
+                iconType={item.iconType || matched?.iconType}
+                bgColor={item.iconBgColor || matched?.iconBgColor}
+                iconColor={item.iconColor || matched?.iconColor}
+                size={38}
+              />
+              <View style={diaryStyles.dishInfo}>
+                <Text
+                  style={[diaryStyles.dishTitle, { color: colors.text }]}
+                  numberOfLines={1}
+                >
+                  {item.foodName || item.foodCode}
+                </Text>
+                <Text
+                  style={[diaryStyles.dishMetrics, { color: colors.textMuted }]}
+                >
+                  {item.estimatedWeightG
+                    ? `${Math.round(item.estimatedWeightG)}g`
+                    : ''}
+                  {item.effectiveVolumeCm3
+                    ? ` • ${Math.round(item.effectiveVolumeCm3)} cm³`
+                    : ''}
+                  {item.portionRatio && item.portionRatio !== 1
+                    ? ` • Khẩu phần ${Math.round(item.portionRatio * 100)}%`
+                    : ''}
+                </Text>
+              </View>
+              <Text style={[diaryStyles.cardKcalTotal, { color: colors.text }]}>
+                {Math.round(item.calculatedKcal || 0)} kcal
               </Text>
-              <Text style={diaryStyles.dishMetrics}>
-                {item.estimatedWeightG ? `${Math.round(item.estimatedWeightG)}g` : ''}
-                {item.effectiveVolumeCm3
-                  ? ` • ${Math.round(item.effectiveVolumeCm3)} cm³`
-                  : ''}
-                {item.portionRatio && item.portionRatio !== 1
-                  ? ` • Khẩu phần ${Math.round(item.portionRatio * 100)}%`
-                  : ''}
-              </Text>
-            </View>
-            <Text style={diaryStyles.cardKcalTotal}>
-              {Math.round(item.calculatedKcal || 0)} kcal
-            </Text>
-          </TouchableOpacity>
-        ))
+            </TouchableOpacity>
+          );
+        })
       ) : (
         <View style={diaryStyles.dishRow}>
-          <Text style={diaryStyles.dishEmoji}>🍽️</Text>
+          <FoodIconBadge size={38} />
           <View style={diaryStyles.dishInfo}>
-            <Text style={diaryStyles.dishTitle}>Bữa ăn tổng hợp</Text>
+            <Text style={[diaryStyles.dishTitle, { color: colors.text }]}>
+              Bữa ăn tổng hợp
+            </Text>
           </View>
-          <Text style={diaryStyles.cardKcalTotal}>
+          <Text style={[diaryStyles.cardKcalTotal, { color: colors.text }]}>
             {Math.round(log.totalKcal || 0)} kcal
           </Text>
         </View>
       )}
 
       {/* Macros Row */}
-      <View style={diaryStyles.cardSummaryRow}>
-        <Text style={diaryStyles.cardKcalTotal}>
+      <View
+        style={[
+          diaryStyles.cardSummaryRow,
+          { borderTopColor: colors.borderLight },
+        ]}
+      >
+        <Text style={[diaryStyles.cardKcalTotal, { color: colors.text }]}>
           Tổng: {Math.round(log.totalKcal || 0)} kcal
         </Text>
         <View style={diaryStyles.macroPillsRow}>
-          <View style={[diaryStyles.macroPill, { backgroundColor: COLORS.proteinBg }]}>
-            <Text style={[diaryStyles.macroPillText, { color: COLORS.protein }]}>
+          <View
+            style={[
+              diaryStyles.macroPill,
+              { backgroundColor: colors.proteinBg },
+            ]}
+          >
+            <Text style={[diaryStyles.macroPillText, { color: colors.protein }]}>
               {Math.round(log.totalProteinG || 0)}g Đạm
             </Text>
           </View>
-          <View style={[diaryStyles.macroPill, { backgroundColor: COLORS.carbsBg }]}>
-            <Text style={[diaryStyles.macroPillText, { color: COLORS.carbs }]}>
+          <View
+            style={[diaryStyles.macroPill, { backgroundColor: colors.carbsBg }]}
+          >
+            <Text style={[diaryStyles.macroPillText, { color: colors.carbs }]}>
               {Math.round(log.totalCarbG || 0)}g Carb
             </Text>
           </View>
-          <View style={[diaryStyles.macroPill, { backgroundColor: COLORS.fatBg }]}>
-            <Text style={[diaryStyles.macroPillText, { color: COLORS.fat }]}>
+          <View
+            style={[diaryStyles.macroPill, { backgroundColor: colors.fatBg }]}
+          >
+            <Text style={[diaryStyles.macroPillText, { color: colors.fat }]}>
               {Math.round(log.totalFatG || 0)}g Béo
             </Text>
           </View>
         </View>
       </View>
 
-      {/* Exercise Burn Time */}
-      <View style={diaryStyles.exerciseFooter}>
-        <Ionicons name="flame" size={14} color="#15803D" />
-        <Text style={diaryStyles.exerciseText}>
-          🏃 {runningMins} phút chạy bộ • 🚶 {walkingMins} phút đi bộ
+      {/* Exercise Burn Footer */}
+      <View
+        style={[
+          diaryStyles.exerciseFooter,
+          { backgroundColor: colors.successBg },
+        ]}
+      >
+        <Ionicons name="fitness-outline" size={15} color={colors.success} />
+        <Text style={[diaryStyles.exerciseText, { color: colors.success }]}>
+          Tiêu hao: {runningMins} phút chạy bộ • {walkingMins} phút đi bộ
         </Text>
       </View>
     </View>
