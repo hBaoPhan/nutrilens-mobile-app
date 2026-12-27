@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
 import { evaluateClinicalFoodWarnings } from '../../utils/clinicalHealth';
 import { summarizeScanResult } from '../../utils/scannerResultFormatter';
 import { FoodIconBadge } from '../common/FoodIconBadge';
@@ -55,6 +57,7 @@ export function ScanResultSheet({
   onCancel,
   isSaving = false,
 }) {
+  const { colors } = useTheme();
   const [portion, setPortion] = useState(1.0);
   const [selectedMealType, setSelectedMealType] = useState(() => {
     const hour = new Date().getHours();
@@ -153,17 +156,22 @@ export function ScanResultSheet({
 
   return (
     <View
-      style={scannerStyles.sheetContainer}
+      style={[
+        scannerStyles.sheetContainer,
+        { backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border },
+      ]}
       testID="scan-result-sheet"
       onStartShouldSetResponder={() => true}
     >
-      <View style={scannerStyles.sheetDragHandle} />
+      <View
+        style={[scannerStyles.sheetDragHandle, { backgroundColor: colors.border }]}
+      />
 
       <View style={scannerStyles.sheetHeader}>
         <View style={scannerStyles.sheetHeaderTitleCol}>
           <Text
             testID="scan-sheet-title"
-            style={scannerStyles.sheetTitle}
+            style={[scannerStyles.sheetTitle, { color: colors.text }]}
             numberOfLines={2}
           >
             {scanSummary.title}
@@ -225,16 +233,24 @@ export function ScanResultSheet({
               clinicalAlerts.hasCriticalAllergy && scannerStyles.warningBoxCritical,
             ]}
           >
-            <Text
-              style={[
-                scannerStyles.warningTitle,
-                clinicalAlerts.hasCriticalAllergy && scannerStyles.warningTitleCritical,
-              ]}
-            >
-              {clinicalAlerts.hasCriticalAllergy
-                ? '🚨 CẢNH BÁO DỊ ỨNG KHẨN CẤP'
-                : '⚠️ LƯU Ý LÂM SÀNG THEO HỒ SƠ SỨC KHỎE'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+              <Ionicons
+                name={clinicalAlerts.hasCriticalAllergy ? 'alert-circle' : 'warning'}
+                size={15}
+                color={clinicalAlerts.hasCriticalAllergy ? colors.danger : colors.warning}
+              />
+              <Text
+                style={[
+                  scannerStyles.warningTitle,
+                  { marginBottom: 0 },
+                  clinicalAlerts.hasCriticalAllergy && scannerStyles.warningTitleCritical,
+                ]}
+              >
+                {clinicalAlerts.hasCriticalAllergy
+                  ? 'CẢNH BÁO DỊ ỨNG KHẨN CẤP'
+                  : 'LƯU Ý LÂM SÀNG THEO HỒ SƠ SỨC KHỎE'}
+              </Text>
+            </View>
             {clinicalAlerts.warnings.map((w, idx) => (
               <Text key={idx} style={scannerStyles.warningLine}>
                 • {w}
@@ -244,24 +260,46 @@ export function ScanResultSheet({
         )}
 
         {/* Total Summary Banner */}
-        <View style={scannerStyles.totalSummaryBanner}>
+        <View
+          style={[
+            scannerStyles.totalSummaryBanner,
+            { backgroundColor: colors.cardMuted, borderColor: colors.border },
+          ]}
+        >
           <View style={scannerStyles.totalSummaryCol}>
-            <Text style={scannerStyles.totalSummaryLabel}>Năng Lượng</Text>
-            <Text testID="scan-total-kcal" style={scannerStyles.totalSummaryVal}>
+            <Text style={[scannerStyles.totalSummaryLabel, { color: colors.textMuted }]}>
+              Năng Lượng
+            </Text>
+            <Text
+              testID="scan-total-kcal"
+              style={[scannerStyles.totalSummaryVal, { color: colors.primary }]}
+            >
               {adjKcal} kcal
             </Text>
           </View>
           <View style={scannerStyles.totalSummaryCol}>
-            <Text style={scannerStyles.totalSummaryLabel}>Khối Lượng</Text>
-            <Text style={scannerStyles.totalSummaryVal}>{adjWeight}g</Text>
+            <Text style={[scannerStyles.totalSummaryLabel, { color: colors.textMuted }]}>
+              Khối Lượng
+            </Text>
+            <Text style={[scannerStyles.totalSummaryVal, { color: colors.text }]}>
+              {adjWeight}g
+            </Text>
           </View>
           <View style={scannerStyles.totalSummaryCol}>
-            <Text style={scannerStyles.totalSummaryLabel}>Thể Tích</Text>
-            <Text style={scannerStyles.totalSummaryVal}>{adjVolume} cm³</Text>
+            <Text style={[scannerStyles.totalSummaryLabel, { color: colors.textMuted }]}>
+              Thể Tích
+            </Text>
+            <Text style={[scannerStyles.totalSummaryVal, { color: colors.water }]}>
+              {adjVolume} cm³
+            </Text>
           </View>
           <View style={scannerStyles.totalSummaryCol}>
-            <Text style={scannerStyles.totalSummaryLabel}>Chạy Bộ</Text>
-            <Text style={scannerStyles.totalSummaryVal}>🏃 {runningMins}p</Text>
+            <Text style={[scannerStyles.totalSummaryLabel, { color: colors.textMuted }]}>
+              Chạy Bộ
+            </Text>
+            <Text style={[scannerStyles.totalSummaryVal, { color: colors.success }]}>
+              {runningMins}p
+            </Text>
           </View>
         </View>
 
@@ -380,7 +418,9 @@ export function ScanResultSheet({
         </View>
 
         {/* Meal Type Selection */}
-        <Text style={scannerStyles.sheetSubHeading}>Ghi nhận vào bữa:</Text>
+        <Text style={[scannerStyles.sheetSubHeading, { color: colors.text }]}>
+          Ghi nhận vào bữa:
+        </Text>
         <View style={scannerStyles.mealSelectorRow}>
           {MEAL_TYPES.map((meal) => {
             const isActive = selectedMealType === meal.id;
@@ -390,7 +430,8 @@ export function ScanResultSheet({
                 testID={`scan-meal-type-${meal.id}`}
                 style={[
                   scannerStyles.mealSelectBtn,
-                  isActive && scannerStyles.mealSelectBtnActive,
+                  { backgroundColor: colors.cardMuted },
+                  isActive && { backgroundColor: colors.primary },
                 ]}
                 onPress={() => setSelectedMealType(meal.id)}
                 activeOpacity={0.7}
@@ -398,7 +439,7 @@ export function ScanResultSheet({
                 <Text
                   style={[
                     scannerStyles.mealSelectBtnText,
-                    isActive && scannerStyles.mealSelectBtnTextActive,
+                    { color: isActive ? colors.textWhite : colors.textMuted },
                   ]}
                 >
                   {meal.label}
@@ -413,17 +454,30 @@ export function ScanResultSheet({
       <View style={scannerStyles.sheetActionsRow}>
         <TouchableOpacity
           testID="scan-btn-cancel"
-          style={scannerStyles.sheetCancelBtn}
+          style={[
+            scannerStyles.sheetCancelBtn,
+            { backgroundColor: colors.cardMuted },
+          ]}
           onPress={onCancel}
           activeOpacity={0.7}
           disabled={isSaving}
         >
-          <Text style={scannerStyles.sheetCancelBtnText}>Quét Lại</Text>
+          <Text
+            style={[
+              scannerStyles.sheetCancelBtnText,
+              { color: colors.textSecondary },
+            ]}
+          >
+            Quét Lại
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           testID="scan-btn-save"
-          style={scannerStyles.sheetSaveBtn}
+          style={[
+            scannerStyles.sheetSaveBtn,
+            { backgroundColor: colors.success },
+          ]}
           onPress={handleSave}
           activeOpacity={0.8}
           disabled={isSaving}
