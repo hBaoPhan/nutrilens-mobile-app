@@ -9,6 +9,12 @@ export const appStyles = StyleSheet.create({
   screenContainer: {
     flex: 1,
   },
+  scannerFullScreenHost: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#000000',
+    zIndex: 100,
+    elevation: 100,
+  },
   errorScreen: {
     flex: 1,
     backgroundColor: COLORS.background,

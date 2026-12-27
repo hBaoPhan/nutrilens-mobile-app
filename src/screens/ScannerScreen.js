@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCameraPermissions } from 'expo-camera';
@@ -62,6 +63,7 @@ function buildArCallouts(analysis, segItems, imgWidth, imgHeight) {
 
 export function ScannerScreen({ onClose, onScanComplete }) {
   const insets = useSafeAreaInsets();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { user } = useAuth();
   const { addMealLog } = useNutrition();
 
@@ -84,6 +86,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   const [recognitionEngine, setRecognitionEngine] = useState(null);
   const [aiClinicalSignals, setAiClinicalSignals] = useState(null);
   const [isDeepRescanning, setIsDeepRescanning] = useState(false);
+  const [isFlashing, setIsFlashing] = useState(false);
 
   const cameraRef = useRef(null);
   const lastCapturedAssetRef = useRef(null);
@@ -123,6 +126,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   }, [isProcessing, analysisResult, isArActive, arTelemetry, statusMessage]);
 
   const triggerShutterFlash = () => {
+    setIsFlashing(true);
     Animated.sequence([
       Animated.timing(flashAnim, {
         toValue: 0.85,
@@ -134,7 +138,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         duration: 180,
         useNativeDriver: true,
       }),
-    ]).start();
+    ]).start(() => setIsFlashing(false));
   };
 
   const processCapturedAsset = async ({
@@ -411,7 +415,10 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     <View style={scannerStyles.container} testID="scanner-screen-root">
       <ArCameraSurface
         ref={cameraRef}
-        style={scannerStyles.camera}
+        style={[
+          scannerStyles.camera,
+          { width: screenWidth, height: screenHeight },
+        ]}
         arEnabled={isArActive}
         facing={facing}
         torch={torch}
@@ -419,13 +426,15 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         onTrackingUpdate={handleTrackingUpdate}
       />
 
-      <Animated.View
-        style={[
-          scannerStyles.flashOverlay,
-          { opacity: flashAnim },
-        ]}
-        pointerEvents="none"
-      />
+      {isFlashing && (
+        <Animated.View
+          style={[
+            scannerStyles.flashOverlay,
+            { opacity: flashAnim },
+          ]}
+          pointerEvents="none"
+        />
+      )}
 
       <View
         style={scannerStyles.overlayContainer}

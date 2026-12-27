@@ -7,13 +7,10 @@ const SCAN_FRAME_SIZE = Math.min(width * 0.72, 280);
 export const scannerStyles = StyleSheet.create({
   container: {
     flex: 1,
-    width: '100%',
-    height: '100%',
-    position: 'relative',
     backgroundColor: '#000000',
   },
   camera: {
-    ...StyleSheet.absoluteFillObject,
+    flex: 1,
   },
   flashOverlay: {
     ...StyleSheet.absoluteFillObject,
