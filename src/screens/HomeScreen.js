@@ -5,13 +5,13 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import { computeActivityStreak } from '../utils/streakCalculator';
+import { buildLocalFallbackRecommendation } from '../utils/recommendationNormalizer';
 import { StreakFlameBadge } from '../components/common/StreakFlameBadge';
 import { CalorieGaugeCard } from '../components/dashboard/CalorieGaugeCard';
 import { MacroMetricsRow } from '../components/dashboard/MacroMetricsRow';
@@ -63,12 +63,36 @@ export function HomeScreen({ onNavigateTab }) {
     ? user.fullName || user.username
     : 'Khách';
 
+  const displayedRecommendation = useMemo(() => {
+    if (recommendation) return recommendation;
+    if (!isAuthenticated) return null;
+    return buildLocalFallbackRecommendation({
+      dailyGoal: dailySummary.dailyGoal || user.dailyCalorieGoal || 2000,
+      consumedKcal: dailySummary.consumedKcal || 0,
+      fitnessGoal: user.fitnessGoal,
+      healthConditionsCsv: user.healthConditions,
+      allergiesCsv: user.allergies,
+    });
+  }, [
+    recommendation,
+    isAuthenticated,
+    dailySummary.dailyGoal,
+    dailySummary.consumedKcal,
+    user.dailyCalorieGoal,
+    user.fitnessGoal,
+    user.healthConditions,
+    user.allergies,
+  ]);
+
   return (
     <SafeAreaView
       style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
     >
       <ScrollView
-        contentContainerStyle={commonStyles.scrollContent}
+        contentContainerStyle={[
+          commonStyles.scrollContent,
+          homeStyles.scrollContentPad,
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isLoading} onRefresh={handleRefresh} />
@@ -133,16 +157,8 @@ export function HomeScreen({ onNavigateTab }) {
           onSelectMeal={handleSelectQuickMeal}
         />
 
-        {/* 4. Calibrated 9-Segment Water Intake Tracker */}
-        <WaterIntakeCard
-          waterMl={waterMl}
-          waterGoalMl={waterGoalMl}
-          onAddWater={addWaterIntake}
-          onResetWater={resetWaterIntake}
-        />
-
-        {/* 5. AI Meal Recommendation (Positioned ABOVE Daily Tip matching Unity 24b9c92) */}
-        {recommendation || (isAuthenticated && isRecommendationLoading) ? (
+        {/* 4. Next Meal Recommendation (Directly after Today's Meals, above Daily Tip) */}
+        {displayedRecommendation ? (
           <View testID="home-section-recommendation">
             <View style={homeStyles.sectionHeader}>
               <Text style={[homeStyles.sectionTitle, { color: colors.text }]}>
@@ -156,28 +172,24 @@ export function HomeScreen({ onNavigateTab }) {
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={[homeStyles.historyLinkText, { color: colors.primary }]}>
-                  {isRecommendationLoading ? 'Đang tải...' : 'Làm mới ↻'}
+                  {isRecommendationLoading ? 'Đang cập nhật...' : 'Làm mới ↻'}
                 </Text>
               </TouchableOpacity>
             </View>
-            {recommendation ? (
-              <RecommendationCard
-                recommendation={recommendation}
-                onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
-              />
-            ) : (
-              <View
-                testID="recommendation-loading-card"
-                style={homeStyles.recommendLoadingCard}
-              >
-                <ActivityIndicator size="small" color="#86EFAC" />
-                <Text style={homeStyles.recommendLoadingText}>
-                  Đang phân tích thực đơn phù hợp cho bữa tiếp theo...
-                </Text>
-              </View>
-            )}
+            <RecommendationCard
+              recommendation={displayedRecommendation}
+              onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
+            />
           </View>
         ) : null}
+
+        {/* 5. Calibrated 9-Segment Water Intake Tracker */}
+        <WaterIntakeCard
+          waterMl={waterMl}
+          waterGoalMl={waterGoalMl}
+          onAddWater={addWaterIntake}
+          onResetWater={resetWaterIntake}
+        />
 
         {/* 6. Daily Health Tip Card */}
         <View testID="home-section-tip">

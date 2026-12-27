@@ -15,21 +15,17 @@ import {
   calculateDailyMacroTargets,
   calculateDailyWaterGoalMl,
 } from '../utils/biometricsCalculator';
-import { buildLocalFallbackRecommendation } from '../utils/recommendationNormalizer';
+import {
+  normalizeMealRecommendation,
+  buildLocalFallbackRecommendation,
+} from '../utils/recommendationNormalizer';
 import { FOODS_DATABASE } from '../constants/foodsData';
 import { NUTRITION_TIPS } from '../constants/tipsData';
 
 export const DASHBOARD_AUTO_REFRESH_MS = 5 * 60 * 1000;
 
 function isValidRecommendationPayload(rec) {
-  if (!rec || typeof rec !== 'object') return false;
-  return Boolean(
-    rec.recommendedDish ||
-      rec.aiAdvice ||
-      rec.aiReasoningSummary ||
-      (Array.isArray(rec.candidateDishes) && rec.candidateDishes.length > 0) ||
-      (Array.isArray(rec.recommendedDishes) && rec.recommendedDishes.length > 0)
-  );
+  return Boolean(normalizeMealRecommendation(rec));
 }
 
 const NutritionContext = createContext(null);
@@ -135,6 +131,18 @@ export function NutritionProvider({ children }) {
       recommendationInFlightRef.current = true;
       recommendationInFlightUserRef.current = user.username;
       setIsRecommendationLoading(true);
+      // Seed an instant clinically-safe suggestion so Home never shows a blank gap while AI/RAG responds
+      setRecommendation(
+        (prev) =>
+          prev ||
+          buildLocalFallbackRecommendation({
+            dailyGoal: user.dailyCalorieGoal || 2000,
+            consumedKcal: todayConsumedKcalRef.current,
+            fitnessGoal: user.fitnessGoal,
+            healthConditionsCsv: user.healthConditions,
+            allergiesCsv: user.allergies,
+          })
+      );
       try {
         const rec = await nutritionService.fetchRecommendation(user.username);
         if (reqSeq !== recommendationSeqRef.current) return;

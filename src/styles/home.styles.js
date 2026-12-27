@@ -2,6 +2,10 @@ import { StyleSheet } from 'react-native';
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const homeStyles = StyleSheet.create({
+  scrollContentPad: {
+    paddingBottom: 128,
+  },
+
   // Greeting Header
   headerCard: {
     flexDirection: 'row',

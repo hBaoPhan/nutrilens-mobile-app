@@ -137,6 +137,47 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     }
 
     topDish = baseDish;
+  } else if (Array.isArray(raw.candidateDishes) && raw.candidateDishes.length > 0) {
+    const firstCand = raw.candidateDishes.find((c) => c && (c.foodCode || c.displayName));
+    if (firstCand) {
+      const dbMatch = findLocalFoodMatch(firstCand.foodCode, firstCand.displayName, catalog);
+      const weightG = Number(firstCand.servingWeightG || dbMatch?.weightG || 200);
+      const factor = weightG / 100;
+      topDish = {
+        foodCode: firstCand.foodCode || dbMatch?.foodCode || '',
+        displayName: firstCand.displayName || dbMatch?.name || firstCand.foodCode || '',
+        category: firstCand.category || dbMatch?.category || '',
+        emoji: firstCand.emoji || dbMatch?.emoji || '🍲',
+        iconType: firstCand.iconType || dbMatch?.iconType || 'salad',
+        iconBgColor: firstCand.iconBgColor || dbMatch?.iconBgColor || '#E0F2F1',
+        iconColor: firstCand.iconColor || dbMatch?.iconColor || '#0D9488',
+        suggestedWeightG: Math.round(weightG),
+        suggestedVolumeCm3: Math.round(Number(firstCand.servingVolumeCm3 || dbMatch?.volumeCm3 || weightG)),
+        estimatedKcal: Math.round(
+          firstCand.kcalPer100g != null
+            ? Number(firstCand.kcalPer100g) * factor
+            : Number(dbMatch?.kcal || 0)
+        ),
+        proteinG:
+          Math.round(
+            (firstCand.proteinPer100g != null
+              ? Number(firstCand.proteinPer100g) * factor
+              : Number(dbMatch?.proteinG || 0)) * 10
+          ) / 10,
+        carbG:
+          Math.round(
+            (firstCand.carbPer100g != null
+              ? Number(firstCand.carbPer100g) * factor
+              : Number(dbMatch?.carbsG || 0)) * 10
+          ) / 10,
+        fatG:
+          Math.round(
+            (firstCand.fatPer100g != null
+              ? Number(firstCand.fatPer100g) * factor
+              : Number(dbMatch?.fatG || 0)) * 10
+          ) / 10,
+      };
+    }
   }
 
   if (!topDish && !aiReasoningSummary) {
