@@ -256,6 +256,62 @@ export const profileStyles = StyleSheet.create({
     gap: 10,
     marginTop: SPACING.sm,
   },
+  readonlyMetricField: {
+    minHeight: 46,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.cardMuted,
+    paddingHorizontal: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  readonlyMetricValue: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: COLORS.primary,
+    ...TYPOGRAPHY.tabularNums,
+  },
+
+  // Clinical Health Summary (Collapsed Read View)
+  healthSummarySection: {
+    gap: 10,
+  },
+  healthSummaryGroup: {
+    backgroundColor: COLORS.cardMuted,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.md,
+  },
+  healthSummaryGroupLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+    marginBottom: 6,
+  },
+  healthSummaryEmptyText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textLight,
+  },
+  summaryTagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  summaryTagPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  summaryTagText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
 
   // Clinical Health & Allergy Toggle Chips
   chipWrap: {

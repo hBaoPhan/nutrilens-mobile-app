@@ -86,6 +86,10 @@ describe('Module 1: ProfileScreen UI & Flows', () => {
 
     expect(await screen.findByTestId('profile-nutrition-targets-card')).toBeTruthy();
 
+    // Health condition chips stay hidden until the user taps "Sửa Bệnh Lý & Dị Ứng"
+    expect(screen.queryByTestId('chip-condition-GOUT')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('btn-edit-health'));
+
     const goutChip = await screen.findByTestId('chip-condition-GOUT');
     await fireEvent.press(goutChip);
     expect(await screen.findByTestId('health-summary-banner')).toBeTruthy();
