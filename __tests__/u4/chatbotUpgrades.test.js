@@ -6,6 +6,7 @@ import { AuthProvider } from '../../src/context/AuthContext';
 import { ChatbotProvider, useChatbot } from '../../src/context/ChatbotContext';
 import { ChatbotFab } from '../../src/components/chatbot/ChatbotFab';
 import { ChatbotDrawer, QUICK_PROMPTS } from '../../src/components/chatbot/ChatbotDrawer';
+import { formatAssistantPlainText } from '../../src/utils/chatFormatter';
 import { chatbotStyles } from '../../src/styles/chatbot.styles';
 import { AUTH_TOKEN_STORAGE_KEY } from '../../src/services/httpClient';
 import { USER_STORAGE_KEY } from '../../src/services/authService';
@@ -87,5 +88,66 @@ describe('U4: Chatbot Typography Readability & Scrollable Workout Quick-Reply Ch
     expect(
       await screen.findByText('Lịch tập tuần cho yêu cầu: Lên lịch tập gym giảm mỡ tuần này')
     ).toBeTruthy();
+    // Model name must never be rendered in chat metadata
+    expect(screen.queryByText(/Clinical RAG/i)).toBeNull();
+  });
+
+  test('strips Markdown syntax into plain text and hides modelSource in assistant bubbles', async () => {
+    const cleaned = formatAssistantPlainText(
+      '### Gợi ý tối\n- **Ức Gà Nướng / Luộc** (150g | **248 kcal**) và *Súp Lơ Xanh*.\n- Tổng khoảng `428 kcal`.'
+    );
+    expect(cleaned).toBe(
+      'Gợi ý tối\n• Ức Gà Nướng / Luộc (150g | 248 kcal) và Súp Lơ Xanh.\n• Tổng khoảng 428 kcal.'
+    );
+    expect(cleaned).not.toContain('**');
+    expect(cleaned).not.toContain('###');
+    expect(cleaned).not.toContain('`');
+
+    await AsyncStorage.setItem(AUTH_TOKEN_STORAGE_KEY, 'jwt-u4-plain');
+    await AsyncStorage.setItem(
+      USER_STORAGE_KEY,
+      JSON.stringify({ token: 'jwt-u4-plain', username: 'plain_user' })
+    );
+
+    global.fetch.mockImplementation(async (url, init) => {
+      if (url.includes('/api/v1/chatbot/history')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({ conversationId: 'conv-plain', hasSummary: false, messages: [] }),
+        };
+      }
+      if (url.includes('/api/v1/chatbot/chat') && init?.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              reply: '- **Ức Gà** (**248 kcal**) rất phù hợp.',
+              conversationId: 'conv-plain',
+              modelSource: 'GOOGLE_GEMINI (gemini-flash-lite-latest)',
+            }),
+        };
+      }
+      return { ok: true, status: 204, text: async () => '' };
+    });
+
+    await render(
+      <ConfigProvider>
+        <AuthProvider>
+          <ChatbotProvider>
+            <ChatbotHarness />
+          </ChatbotProvider>
+        </AuthProvider>
+      </ConfigProvider>
+    );
+
+    await fireEvent.press(screen.getByTestId('chatbot-floating-fab'));
+    await fireEvent.press(await screen.findByTestId('chatbot-quick-prompt-1'));
+
+    expect(await screen.findByText('• Ức Gà (248 kcal) rất phù hợp.')).toBeTruthy();
+    expect(screen.queryByText(/GOOGLE_GEMINI/i)).toBeNull();
+    expect(screen.queryByText(/gemini-flash-lite/i)).toBeNull();
   });
 });
