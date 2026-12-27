@@ -39,6 +39,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(DEFAULT_GUEST);
   const [token, setToken] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(true);
   const [loading, setLoading] = useState(true);
   const accountSwitchListenersRef = useRef(new Set());
 
@@ -107,7 +108,10 @@ export function AuthProvider({ children }) {
       } catch (e) {
         console.warn('[NutriLens] Failed to restore session:', e);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setIsHydrating(false);
+          setLoading(false);
+        }
       }
     }
     loadAuth();
@@ -201,6 +205,7 @@ export function AuthProvider({ children }) {
         user,
         token,
         isAuthenticated,
+        isHydrating,
         loading,
         login,
         register,

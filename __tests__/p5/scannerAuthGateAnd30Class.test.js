@@ -30,15 +30,14 @@ describe('P5: Scanner Auth Gate & 30-Class Vision / Allergy Integration', () => 
     global.fetch = originalFetch;
   });
 
-  test('blocks guest from opening Scanner, prompts login modal, and redirects to Profile login', async () => {
+  test('blocks guest behind Login/Register screen with Scanner and other tabs completely hidden', async () => {
     await render(<App />);
 
-    await fireEvent.press(screen.getByTestId('nav-fab-scanner'));
-    expect(await screen.findByTestId('scanner-auth-gate-modal')).toBeTruthy();
+    expect(await screen.findByTestId('auth-only-screen')).toBeTruthy();
+    expect(screen.getByTestId('btn-submit-login')).toBeTruthy();
+    expect(screen.getByTestId('tab-register')).toBeTruthy();
+    expect(screen.queryByTestId('nav-fab-scanner')).toBeNull();
     expect(screen.queryByTestId('scanner-screen-root')).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('scanner-gate-btn-login'));
-    expect(await screen.findByTestId('btn-submit-login')).toBeTruthy();
   });
 
   test('allows authenticated user to open shutter-only Scanner screen directly', async () => {
