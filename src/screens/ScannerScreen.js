@@ -7,7 +7,7 @@ import {
   Alert,
   Animated,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,6 +61,7 @@ function buildArCallouts(analysis, segItems, imgWidth, imgHeight) {
 }
 
 export function ScannerScreen({ onClose, onScanComplete }) {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { addMealLog } = useNutrition();
 
@@ -420,14 +421,23 @@ export function ScannerScreen({ onClose, onScanComplete }) {
 
       <Animated.View
         style={[
-          scannerStyles.overlayContainer,
-          { backgroundColor: '#FFFFFF', opacity: flashAnim },
+          scannerStyles.flashOverlay,
+          { opacity: flashAnim },
         ]}
         pointerEvents="none"
       />
 
-      <SafeAreaView style={scannerStyles.overlayContainer} pointerEvents="box-none">
-        <View style={scannerStyles.topBar}>
+      <View
+        style={scannerStyles.overlayContainer}
+        pointerEvents="box-none"
+        testID="scanner-hud-overlay"
+      >
+        <View
+          style={[
+            scannerStyles.topBar,
+            { paddingTop: Math.max(insets.top, 12) + 8 },
+          ]}
+        >
           <TouchableOpacity
             testID="scanner-btn-close"
             style={scannerStyles.topBtn}
@@ -486,7 +496,12 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           arTelemetry={isArActive ? arTelemetry || { active: true } : null}
         />
 
-        <View style={scannerStyles.bottomControls}>
+        <View
+          style={[
+            scannerStyles.bottomControls,
+            { paddingBottom: Math.max(insets.bottom, 16) + 14 },
+          ]}
+        >
           <TouchableOpacity
             testID="scanner-btn-gallery"
             style={[
@@ -532,7 +547,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
             <Ionicons name="camera-reverse" size={24} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </View>
 
       {analysisResult && (
         <ScanResultSheet
