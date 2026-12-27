@@ -5,6 +5,7 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
@@ -34,6 +35,8 @@ export function HomeScreen({ onNavigateTab }) {
     currentTip,
     shuffleNextTip,
     recommendation,
+    isRecommendationLoading,
+    refreshRecommendation,
     refreshDashboardAll,
     setSelectedMealFilter,
     isLoading,
@@ -139,17 +142,40 @@ export function HomeScreen({ onNavigateTab }) {
         />
 
         {/* 5. AI Meal Recommendation (Positioned ABOVE Daily Tip matching Unity 24b9c92) */}
-        {recommendation ? (
+        {recommendation || (isAuthenticated && isRecommendationLoading) ? (
           <View testID="home-section-recommendation">
             <View style={homeStyles.sectionHeader}>
               <Text style={[homeStyles.sectionTitle, { color: colors.text }]}>
                 Gợi Ý Bữa Ăn Tiếp Theo
               </Text>
+              <TouchableOpacity
+                testID="btn-refresh-recommendation"
+                onPress={() => refreshRecommendation({ forceRefresh: true })}
+                activeOpacity={0.7}
+                disabled={isRecommendationLoading}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text style={[homeStyles.historyLinkText, { color: colors.primary }]}>
+                  {isRecommendationLoading ? 'Đang tải...' : 'Làm mới ↻'}
+                </Text>
+              </TouchableOpacity>
             </View>
-            <RecommendationCard
-              recommendation={recommendation}
-              onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
-            />
+            {recommendation ? (
+              <RecommendationCard
+                recommendation={recommendation}
+                onSelectDish={() => onNavigateTab && onNavigateTab('Diary')}
+              />
+            ) : (
+              <View
+                testID="recommendation-loading-card"
+                style={homeStyles.recommendLoadingCard}
+              >
+                <ActivityIndicator size="small" color="#86EFAC" />
+                <Text style={homeStyles.recommendLoadingText}>
+                  Đang phân tích thực đơn phù hợp cho bữa tiếp theo...
+                </Text>
+              </View>
+            )}
           </View>
         ) : null}
 

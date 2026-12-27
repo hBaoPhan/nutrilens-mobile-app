@@ -15,6 +15,7 @@ import {
   calculateDailyMacroTargets,
   calculateDailyWaterGoalMl,
 } from '../utils/biometricsCalculator';
+import { buildLocalFallbackRecommendation } from '../utils/recommendationNormalizer';
 import { FOODS_DATABASE } from '../constants/foodsData';
 import { NUTRITION_TIPS } from '../constants/tipsData';
 
@@ -46,13 +47,17 @@ export function NutritionProvider({ children }) {
   const [tips, setTips] = useState(NUTRITION_TIPS);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   const [recommendation, setRecommendation] = useState(null);
+  const [isRecommendationLoading, setIsRecommendationLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Water Intake State with sequence guard (mirrors Unity waterSyncRequestSeq)
   const [waterMl, setWaterMl] = useState(0);
   const waterSyncSeqRef = useRef(0);
   const recommendationInFlightRef = useRef(false);
+  const recommendationInFlightUserRef = useRef(null);
+  const recommendationSeqRef = useRef(0);
   const lastDashboardSyncAtRef = useRef(0);
+  const todayConsumedKcalRef = useRef(0);
 
   const waterGoalMl = useMemo(
     () => (isAuthenticated ? calculateDailyWaterGoalMl(user.weightKg, user.activityLevel) : 0),
@@ -64,10 +69,14 @@ export function NutritionProvider({ children }) {
     if (!subscribeAccountSwitch) return undefined;
     return subscribeAccountSwitch((nextUsername) => {
       waterSyncSeqRef.current += 1;
+      recommendationSeqRef.current += 1;
+      recommendationInFlightRef.current = false;
+      recommendationInFlightUserRef.current = null;
       if (!nextUsername) {
         setAllMealLogs([]);
         setWaterMl(0);
         setRecommendation(null);
+        setIsRecommendationLoading(false);
       }
     });
   }, [subscribeAccountSwitch]);
@@ -108,24 +117,72 @@ export function NutritionProvider({ children }) {
 
   const refreshRecommendation = useCallback(
     async ({ forceRefresh = false } = {}) => {
-      if (!forceRefresh && recommendationInFlightRef.current) {
+      if (!isAuthenticated || !user.username) {
+        setRecommendation(null);
+        setIsRecommendationLoading(false);
         return;
       }
+
+      if (
+        !forceRefresh &&
+        recommendationInFlightRef.current &&
+        recommendationInFlightUserRef.current === user.username
+      ) {
+        return;
+      }
+
+      const reqSeq = ++recommendationSeqRef.current;
       recommendationInFlightRef.current = true;
+      recommendationInFlightUserRef.current = user.username;
+      setIsRecommendationLoading(true);
       try {
-        const rec = await nutritionService.fetchRecommendation(
-          isAuthenticated ? user.username : null
-        );
+        const rec = await nutritionService.fetchRecommendation(user.username);
+        if (reqSeq !== recommendationSeqRef.current) return;
         if (isValidRecommendationPayload(rec)) {
           setRecommendation(rec);
+        } else {
+          setRecommendation(
+            (prev) =>
+              prev ||
+              buildLocalFallbackRecommendation({
+                dailyGoal: user.dailyCalorieGoal || 2000,
+                consumedKcal: todayConsumedKcalRef.current,
+                fitnessGoal: user.fitnessGoal,
+                healthConditionsCsv: user.healthConditions,
+                allergiesCsv: user.allergies,
+              })
+          );
         }
       } catch (e) {
+        if (reqSeq !== recommendationSeqRef.current) return;
         console.warn('[NutriLens] Failed to refresh recommendation:', e);
+        setRecommendation(
+          (prev) =>
+            prev ||
+            buildLocalFallbackRecommendation({
+              dailyGoal: user.dailyCalorieGoal || 2000,
+              consumedKcal: todayConsumedKcalRef.current,
+              fitnessGoal: user.fitnessGoal,
+              healthConditionsCsv: user.healthConditions,
+              allergiesCsv: user.allergies,
+            })
+        );
       } finally {
-        recommendationInFlightRef.current = false;
+        if (reqSeq === recommendationSeqRef.current) {
+          recommendationInFlightRef.current = false;
+          recommendationInFlightUserRef.current = null;
+          setIsRecommendationLoading(false);
+        }
       }
     },
-    [isAuthenticated, user.username]
+    [
+      isAuthenticated,
+      user.username,
+      user.dailyCalorieGoal,
+      user.fitnessGoal,
+      user.healthConditions,
+      user.allergies,
+    ]
   );
 
   const refreshWaterIntake = useCallback(async () => {
@@ -331,6 +388,10 @@ export function NutritionProvider({ children }) {
     };
   }, [allMealLogs, isAuthenticated, user]);
 
+  useEffect(() => {
+    todayConsumedKcalRef.current = dailySummary.consumedKcal || 0;
+  }, [dailySummary.consumedKcal]);
+
   const filteredMealLogs = useMemo(() => {
     if (selectedMealFilter === 'ALL') return logsForSelectedDate;
     return logsForSelectedDate.filter((log) => {
@@ -409,6 +470,7 @@ export function NutritionProvider({ children }) {
         currentTip,
         shuffleNextTip,
         recommendation,
+        isRecommendationLoading,
         dailySummary,
         waterMl,
         waterGoalMl,

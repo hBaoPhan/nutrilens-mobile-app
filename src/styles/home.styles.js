@@ -376,6 +376,23 @@ export const homeStyles = StyleSheet.create({
     color: COLORS.textInverseMuted,
     lineHeight: 20,
   },
+  recommendLoadingCard: {
+    backgroundColor: COLORS.surfaceInverse,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.base,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceInverseBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  recommendLoadingText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textInverseMuted,
+  },
 
   // Daily Nutrition Tip Card
   tipCard: {

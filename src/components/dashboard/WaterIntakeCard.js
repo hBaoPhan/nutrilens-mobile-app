@@ -55,7 +55,7 @@ export function WaterIntakeCard({
             testID="water-subtitle-text"
             style={[homeStyles.waterSubtitle, { color: colors.textMuted }]}
           >
-            {glassesCount} ly (250ml) • {percent}% mục tiêu
+            {percent}% mục tiêu
           </Text>
         </View>
       </View>

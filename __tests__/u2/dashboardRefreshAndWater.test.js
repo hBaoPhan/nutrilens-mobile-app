@@ -190,7 +190,7 @@ describe('U2: 5-Min Auto-Refresh, AppState Resume, Resilient Recommendation & Wa
     expect(screen.getByText('Lượng Nước Hôm Nay')).toBeTruthy();
     expect(screen.getByTestId('water-amount-text').props.children.join('')).toContain('750');
     expect(screen.getByTestId('water-subtitle-text').props.children.join('')).toContain(
-      '3 ly (250ml)'
+      '33% mục tiêu'
     );
 
     await fireEvent.press(screen.getByTestId('btn-water-add-250'));
@@ -200,5 +200,43 @@ describe('U2: 5-Min Auto-Refresh, AppState Resume, Resilient Recommendation & Wa
     expect(onAdd).toHaveBeenCalledWith(250);
     expect(onAdd).toHaveBeenCalledWith(500);
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not fire guest recommendation call and falls back cleanly when backend returns null on initial load', async () => {
+    await AsyncStorage.setItem(AUTH_TOKEN_STORAGE_KEY, 'jwt-fallback');
+    await AsyncStorage.setItem(
+      USER_STORAGE_KEY,
+      JSON.stringify({
+        username: 'admin',
+        fullName: 'Admin',
+        dailyCalorieGoal: 1872,
+        fitnessGoal: 'LOSE_WEIGHT',
+        allergies: 'SEAFOOD',
+      })
+    );
+
+    jest.spyOn(nutritionService, 'fetchFoods').mockResolvedValue([]);
+    jest.spyOn(nutritionService, 'fetchTips').mockResolvedValue([]);
+    jest.spyOn(nutritionService, 'fetchMealLogs').mockResolvedValue([]);
+    const recSpy = jest
+      .spyOn(nutritionService, 'fetchRecommendation')
+      .mockResolvedValue(null);
+
+    await render(
+      <AuthProvider>
+        <NutritionProvider>
+          <NutritionTestHarness />
+        </NutritionProvider>
+      </AuthProvider>
+    );
+
+    expect(await screen.findByText('AUTH')).toBeTruthy();
+    // Should never call fetchRecommendation(null) in guest pre-hydration phase
+    expect(recSpy).not.toHaveBeenCalledWith(null);
+    expect(recSpy).toHaveBeenCalledWith('admin');
+    // Falls back to a safe local clinical recommendation instead of staying NONE
+    const dishText = screen.getByTestId('rec-dish').props.children;
+    expect(dishText).not.toBe('NONE');
+    expect(String(dishText).toLowerCase()).not.toContain('tôm');
   });
 });
