@@ -2,6 +2,10 @@ import { StyleSheet } from 'react-native';
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const profileStyles = StyleSheet.create({
+  scrollContentWithFabClearance: {
+    paddingBottom: 128,
+  },
+
   // Profile Header Card
   profileHeaderCard: {
     backgroundColor: COLORS.card,
@@ -64,15 +68,18 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.warning,
   },
 
-  // Theme Mode Row
+  // Settings & Theme Mode Row (Block 4)
   themeToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: SPACING.md,
-    paddingTop: SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    gap: 10,
+    paddingVertical: 2,
+  },
+  settingsDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginVertical: SPACING.md,
   },
   themeToggleLeft: {
     flexDirection: 'row',
@@ -141,6 +148,7 @@ export const profileStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: SPACING.md,
   },
   formTitle: {
@@ -150,9 +158,18 @@ export const profileStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   formTitleInline: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 17,
     fontWeight: '800',
     color: COLORS.text,
+  },
+  goalBadgePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.successBg,
+    flexShrink: 0,
   },
   goalTagText: {
     fontSize: 12,
@@ -239,6 +256,62 @@ export const profileStyles = StyleSheet.create({
     gap: 10,
     marginTop: SPACING.sm,
   },
+  readonlyMetricField: {
+    minHeight: 46,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.cardMuted,
+    paddingHorizontal: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  readonlyMetricValue: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: COLORS.primary,
+    ...TYPOGRAPHY.tabularNums,
+  },
+
+  // Clinical Health Summary (Collapsed Read View)
+  healthSummarySection: {
+    gap: 10,
+  },
+  healthSummaryGroup: {
+    backgroundColor: COLORS.cardMuted,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.md,
+  },
+  healthSummaryGroupLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+    marginBottom: 6,
+  },
+  healthSummaryEmptyText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textLight,
+  },
+  summaryTagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  summaryTagPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  summaryTagText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
 
   // Clinical Health & Allergy Toggle Chips
   chipWrap: {
@@ -301,8 +374,6 @@ export const profileStyles = StyleSheet.create({
     paddingVertical: SPACING.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.base,
   },
   logoutBtnText: {
     color: COLORS.danger,
@@ -368,25 +439,28 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.textInverse,
   },
 
-  // Nutrition Targets Summary Grid & Account Quick Actions
-  targetsGrid: {
+  // Nutrition Targets Summary Grid (Explicit 2x2 Rows) & Account Quick Actions
+  targetsRowsWrap: {
+    gap: 10,
+    marginBottom: SPACING.md,
+  },
+  targetsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: SPACING.sm,
+    gap: 10,
   },
   targetMetricBox: {
-    width: '48.5%',
+    flex: 1,
+    minWidth: 0,
     backgroundColor: COLORS.cardMuted,
     borderRadius: RADIUS.lg,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: SPACING.md,
   },
   targetMetricLabel: {
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.textMuted,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   targetMetricValue: {
     fontSize: 15,
@@ -394,20 +468,34 @@ export const profileStyles = StyleSheet.create({
     color: COLORS.text,
     ...TYPOGRAPHY.tabularNums,
   },
+  targetMetricValueCompact: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.text,
+    ...TYPOGRAPHY.tabularNums,
+  },
   targetMacroRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 4,
+    marginTop: 2,
   },
   targetMacroPill: {
     flex: 1,
-    borderRadius: RADIUS.md,
-    paddingVertical: 8,
+    minWidth: 0,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  targetMacroText: {
-    fontSize: 12,
-    fontWeight: '800',
+  targetMacroLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  targetMacroValue: {
+    fontSize: 15,
+    fontWeight: '900',
     ...TYPOGRAPHY.tabularNums,
   },
   accountActionsRow: {
@@ -434,5 +522,90 @@ export const profileStyles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.text,
+  },
+
+  // Google OAuth Sign-In Divider & Button
+  socialDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: SPACING.md,
+  },
+  socialDividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  socialDividerText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 46,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.md,
+  },
+  googleIconBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  googleIconGlyph: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#EA4335',
+  },
+  googleBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
+  // Email OTP Verification Step (Brevo)
+  otpBanner: {
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    gap: 4,
+  },
+  otpBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  otpBannerSubtitle: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  otpInput: {
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: 8,
+    ...TYPOGRAPHY.tabularNums,
+  },
+  otpActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: SPACING.md,
+    gap: 10,
+  },
+  otpLinkBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
+  otpLinkText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

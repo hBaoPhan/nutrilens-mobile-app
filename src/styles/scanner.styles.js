@@ -12,9 +12,24 @@ export const scannerStyles = StyleSheet.create({
   camera: {
     flex: 1,
   },
+  flashOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#FFFFFF',
+    zIndex: 1,
+  },
   overlayContainer: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'transparent',
     justifyContent: 'space-between',
+    zIndex: 2,
   },
 
   // Top Bar
@@ -23,7 +38,7 @@ export const scannerStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
+    paddingBottom: SPACING.sm,
   },
   topBtn: {
     width: 44,
@@ -126,13 +141,13 @@ export const scannerStyles = StyleSheet.create({
 
   // Bottom Shutter Controls
   bottomControls: {
-    paddingBottom: 40,
     paddingHorizontal: SPACING.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
     paddingTop: 16,
+    paddingBottom: 24,
   },
   shutterOuterRing: {
     width: 76,
@@ -172,6 +187,7 @@ export const scannerStyles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
+    zIndex: 10,
     backgroundColor: COLORS.card,
     borderTopLeftRadius: RADIUS.xxl,
     borderTopRightRadius: RADIUS.xxl,

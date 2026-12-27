@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Modal,
+  BackHandler,
+  ActivityIndicator,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,9 +35,26 @@ function MainApp() {
   const [isScannerAuthGateOpen, setIsScannerAuthGateOpen] = useState(false);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isHydrating } = useAuth();
   const { openDrawer } = useChatbot();
   const { isDark, colors } = useTheme();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setActiveTab('Home');
+      setIsScannerOpen(false);
+      setIsScannerAuthGateOpen(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isScannerOpen) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setIsScannerOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [isScannerOpen]);
 
   // Require authentication before opening Food Scanner (mirrors Unity commit bce5df8)
   const handleRequestOpenScanner = () => {
@@ -41,9 +65,45 @@ function MainApp() {
     setIsScannerOpen(true);
   };
 
+  if (isHydrating) {
+    return (
+      <View
+        style={[
+          appStyles.hydratingContainer,
+          { backgroundColor: colors.background },
+        ]}
+        testID="app-auth-hydrating"
+      >
+        <StatusBar
+          style={isDark ? 'light' : 'dark'}
+          backgroundColor={colors.background}
+        />
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <View
+        style={[appStyles.container, { backgroundColor: colors.background }]}
+        testID="auth-only-screen"
+      >
+        <StatusBar
+          style={isDark ? 'light' : 'dark'}
+          backgroundColor={colors.background}
+        />
+        <ProfileScreen onOpenWizard={() => setIsWizardOpen(true)} />
+      </View>
+    );
+  }
+
   return (
     <View style={[appStyles.container, { backgroundColor: colors.background }]}>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} />
+      <StatusBar
+        style={isScannerOpen || isDark ? 'light' : 'dark'}
+        backgroundColor={isScannerOpen ? '#000000' : colors.background}
+      />
 
       {/* Active Screen */}
       <View style={appStyles.screenContainer}>
@@ -139,21 +199,18 @@ function MainApp() {
         </View>
       </Modal>
 
-      {/* Full-Screen Camera Scanner Modal */}
-      <Modal
-        visible={isScannerOpen}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setIsScannerOpen(false)}
-      >
-        <ScannerScreen
-          onClose={() => setIsScannerOpen(false)}
-          onScanComplete={() => {
-            setIsScannerOpen(false);
-            setActiveTab('Diary');
-          }}
-        />
-      </Modal>
+      {/* Full-Screen Camera Scanner Overlay (in-tree host avoids iOS Modal CameraView bounds race) */}
+      {isScannerOpen && (
+        <View style={appStyles.scannerFullScreenHost}>
+          <ScannerScreen
+            onClose={() => setIsScannerOpen(false)}
+            onScanComplete={() => {
+              setIsScannerOpen(false);
+              setActiveTab('Diary');
+            }}
+          />
+        </View>
+      )}
 
       {/* 5-Step Biometrics & Health Onboarding Wizard */}
       <BiometricsWizardModal

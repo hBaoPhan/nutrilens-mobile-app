@@ -19,6 +19,8 @@ export const DEFAULT_GUEST = {
   fitnessGoal: 'MAINTAIN',
   healthConditions: '',
   allergies: '',
+  authProvider: 'LOCAL',
+  emailVerified: false,
 };
 
 function normalizeUserRecord(raw) {
@@ -32,6 +34,8 @@ function normalizeUserRecord(raw) {
     age: parseInt(raw.age, 10) || DEFAULT_GUEST.age,
     healthConditions: raw.healthConditions || '',
     allergies: raw.allergies || '',
+    authProvider: raw.authProvider || 'LOCAL',
+    emailVerified: Boolean(raw.emailVerified),
   };
 }
 
@@ -39,6 +43,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(DEFAULT_GUEST);
   const [token, setToken] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(true);
   const [loading, setLoading] = useState(true);
   const accountSwitchListenersRef = useRef(new Set());
 
@@ -107,7 +112,10 @@ export function AuthProvider({ children }) {
       } catch (e) {
         console.warn('[NutriLens] Failed to restore session:', e);
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setIsHydrating(false);
+          setLoading(false);
+        }
       }
     }
     loadAuth();
@@ -139,6 +147,51 @@ export function AuthProvider({ children }) {
       setLoading(true);
       try {
         const data = await authService.register(regData);
+        const normalized = normalizeUserRecord(data);
+        setToken(data.token);
+        setUser(normalized);
+        setIsAuthenticated(true);
+        notifyAccountSwitch(normalized.username);
+        return normalized;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [notifyAccountSwitch]
+  );
+
+  const requestRegistrationOtp = useCallback(async (regData) => {
+    setLoading(true);
+    try {
+      return await authService.requestRegistrationOtp(regData);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const verifyRegistrationOtp = useCallback(
+    async ({ email, otpCode }) => {
+      setLoading(true);
+      try {
+        const data = await authService.verifyRegistrationOtp({ email, otpCode });
+        const normalized = normalizeUserRecord(data);
+        setToken(data.token);
+        setUser(normalized);
+        setIsAuthenticated(true);
+        notifyAccountSwitch(normalized.username);
+        return normalized;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [notifyAccountSwitch]
+  );
+
+  const loginWithGoogle = useCallback(
+    async (idToken) => {
+      setLoading(true);
+      try {
+        const data = await authService.loginWithGoogle(idToken);
         const normalized = normalizeUserRecord(data);
         setToken(data.token);
         setUser(normalized);
@@ -201,9 +254,13 @@ export function AuthProvider({ children }) {
         user,
         token,
         isAuthenticated,
+        isHydrating,
         loading,
         login,
         register,
+        requestRegistrationOtp,
+        verifyRegistrationOtp,
+        loginWithGoogle,
         updateProfile,
         updateAccountInfo,
         changePassword,

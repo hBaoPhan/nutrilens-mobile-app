@@ -2,6 +2,10 @@ import { StyleSheet } from 'react-native';
 import { COLORS, SPACING, RADIUS, SHADOWS, TYPOGRAPHY } from './theme';
 
 export const homeStyles = StyleSheet.create({
+  scrollContentPad: {
+    paddingBottom: 128,
+  },
+
   // Greeting Header
   headerCard: {
     flexDirection: 'row',
@@ -62,26 +66,30 @@ export const homeStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    marginVertical: SPACING.xs,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.xs,
   },
   gaugeCenterInfo: {
     position: 'absolute',
-    bottom: 6,
+    bottom: 12,
     alignItems: 'center',
   },
+  gaugeFlameIcon: {
+    marginBottom: 4,
+  },
   kcalBigText: {
-    fontSize: 38,
+    fontSize: 42,
     fontWeight: '900',
-    letterSpacing: -1,
+    letterSpacing: -1.2,
     color: COLORS.text,
-    lineHeight: 42,
+    lineHeight: 46,
     ...TYPOGRAPHY.tabularNums,
   },
   kcalSubText: {
     fontSize: 13,
     color: COLORS.textMuted,
     fontWeight: '600',
-    marginTop: 2,
+    marginTop: 4,
     ...TYPOGRAPHY.tabularNums,
   },
   gaugeDivider: {
@@ -300,39 +308,41 @@ export const homeStyles = StyleSheet.create({
     color: COLORS.textMuted,
   },
 
-  // High-Contrast Graphite AI RAG Recommendation Card
+  // Theme-Adaptive AI Meal Recommendation Card
   recommendCard: {
-    backgroundColor: COLORS.surfaceInverse,
+    backgroundColor: COLORS.card,
     borderRadius: RADIUS.xl,
     padding: SPACING.base,
     marginBottom: SPACING.md,
     borderWidth: 1,
-    borderColor: COLORS.surfaceInverseBorder,
+    borderColor: COLORS.border,
+    ...SHADOWS.card,
   },
   recommendHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: SPACING.sm,
   },
   recommendAiBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: COLORS.surfaceInverseMuted,
+    backgroundColor: COLORS.primarySoft,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: RADIUS.sm,
   },
   recommendAiText: {
-    color: '#86EFAC',
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: '800',
   },
   recommendMealBadge: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textInverseMuted,
+    color: COLORS.textMuted,
     ...TYPOGRAPHY.tabularNums,
   },
   recommendDishRow: {
@@ -340,7 +350,7 @@ export const homeStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     marginVertical: SPACING.xs,
-    backgroundColor: COLORS.surfaceInverseMuted,
+    backgroundColor: COLORS.cardMuted,
     padding: SPACING.md,
     borderRadius: RADIUS.lg,
   },
@@ -351,25 +361,27 @@ export const homeStyles = StyleSheet.create({
   recommendDishTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: COLORS.textInverse,
+    color: COLORS.text,
   },
   recommendDishSub: {
     fontSize: 13,
-    color: '#86EFAC',
+    color: COLORS.success,
     fontWeight: '700',
     marginTop: 3,
     ...TYPOGRAPHY.tabularNums,
   },
   recommendRationaleBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: COLORS.cardMuted,
     borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     marginTop: 6,
   },
   recommendRationale: {
     fontSize: 13,
-    color: COLORS.textInverseMuted,
+    color: COLORS.textSecondary,
     lineHeight: 20,
   },
 

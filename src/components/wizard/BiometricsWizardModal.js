@@ -7,6 +7,9 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import {
   calculateBMI,
@@ -15,32 +18,35 @@ import {
   calculateTDEE,
   calculateDailyCalorieTarget,
   calculateDailyMacroTargets,
+  calculateDailyWaterGoalMl,
 } from '../../utils/biometricsCalculator';
 import { wizardStyles } from '../../styles/wizard.styles';
-import { COLORS } from '../../styles/theme';
 
 const STEP_HEADERS = {
-  1: 'BƯỚC 1 / 4 • GIỚI TÍNH & TUỔI',
-  2: 'BƯỚC 2 / 4 • CHIỀU CAO CƠ THỂ',
-  3: 'BƯỚC 3 / 4 • CÂN NẶNG HIỆN TẠI',
-  4: 'BƯỚC 4 / 4 • MỤC TIÊU & HOẠT ĐỘNG',
-  5: 'HOÀN TẤT • CHỈ SỐ Y KHOA CÁ NHÂN',
+  1: 'Bước 1 / 4 • Giới tính & Tuổi',
+  2: 'Bước 2 / 4 • Chiều cao',
+  3: 'Bước 3 / 4 • Cân nặng',
+  4: 'Bước 4 / 4 • Mục tiêu & Vận động',
+  5: 'Hoàn tất • Hồ sơ y khoa cá nhân',
 };
 
 const GOAL_CARDS = [
   {
     key: 'LOSE_WEIGHT',
-    title: '🔥 Giảm Cân An Toàn',
+    icon: 'flame-outline',
+    title: 'Giảm Cân An Toàn',
     sub: 'Thâm hụt 500 kcal/ngày • Bảo toàn cơ nạc',
   },
   {
     key: 'MAINTAIN',
-    title: '⚖️ Duy Trì Cân Nặng',
-    sub: 'Cân bằng TDEE • Ổn định sức khỏe',
+    icon: 'analytics-outline',
+    title: 'Duy Trì Cân Nặng',
+    sub: 'Cân bằng TDEE • Ổn định thể trạng lâu dài',
   },
   {
     key: 'GAIN_WEIGHT',
-    title: '💪 Tăng Cân / Tăng Cơ',
+    icon: 'barbell-outline',
+    title: 'Tăng Cân / Tăng Cơ',
     sub: 'Dư thừa +300 kcal/ngày • Tăng tổng hợp đạm',
   },
 ];
@@ -52,7 +58,13 @@ const ACTIVITY_PILLS = [
   { key: 'ACTIVE', title: 'Nặng', sub: '6-7 buổi' },
 ];
 
+const AGE_PRESETS = [18, 22, 25, 30, 35, 45];
+const HEIGHT_PRESETS = [155, 160, 165, 170, 175, 180];
+const WEIGHT_PRESETS = [48, 55, 62, 68, 75, 85];
+const CALIBRATION_TICKS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
 export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
+  const { colors } = useTheme();
   const { user, isAuthenticated, updateProfile } = useAuth();
 
   const [step, setStep] = useState(1);
@@ -100,9 +112,17 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
       fitnessGoal,
       healthConditionsCsv: user.healthConditions || '',
     });
+    const waterGoalMl = calculateDailyWaterGoalMl(weightKg, activityLevel);
 
-    return { bmi, bmiCat, bmr, tdee, calTarget, macros };
+    return { bmi, bmiCat, bmr, tdee, calTarget, macros, waterGoalMl };
   }, [weightKg, heightCm, age, gender, activityLevel, fitnessGoal, user.healthConditions]);
+
+  const bmiAccentColor = useMemo(() => {
+    if (metrics.bmi < 18.5) return colors.water;
+    if (metrics.bmi < 23.0) return colors.success;
+    if (metrics.bmi < 25.0) return colors.accent;
+    return colors.danger;
+  }, [metrics.bmi, colors]);
 
   const handleFinishStep4 = async () => {
     setSyncError('');
@@ -129,91 +149,313 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
     setStep(5);
   };
 
-  const progressWidth = `${Math.min(100, (Math.min(step, 4) / 4) * 100)}%`;
-
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={wizardStyles.backdrop}>
-        <View style={wizardStyles.card} testID="wizard-modal-card">
-          {/* Top Bar */}
-          <View style={wizardStyles.topBar}>
-            <View style={wizardStyles.stepPill}>
-              <Text testID="wizard-step-pill" style={wizardStyles.stepPillText}>
-                {STEP_HEADERS[step]}
-              </Text>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="fullScreen"
+      onRequestClose={onClose}
+    >
+      <SafeAreaView
+        style={[wizardStyles.safeScreen, { backgroundColor: colors.background }]}
+      >
+        <View style={wizardStyles.screenShell} testID="wizard-modal-card">
+          {/* Header & Calibrated 4-Segment Progress */}
+          <View style={wizardStyles.headerArea}>
+            <View style={wizardStyles.topBar}>
+              <View
+                style={[
+                  wizardStyles.stepPill,
+                  {
+                    backgroundColor:
+                      step === 5 ? colors.successBg : colors.primarySoft,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={step === 5 ? 'checkmark-circle' : 'sparkles-outline'}
+                  size={14}
+                  color={step === 5 ? colors.success : colors.primary}
+                />
+                <Text
+                  testID="wizard-step-pill"
+                  style={[
+                    wizardStyles.stepPillText,
+                    { color: step === 5 ? colors.success : colors.primary },
+                  ]}
+                >
+                  {STEP_HEADERS[step]}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                testID="wizard-btn-close"
+                style={[
+                  wizardStyles.closeBtn,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+                onPress={onClose}
+                activeOpacity={0.7}
+                accessibilityLabel="Đóng thiết lập"
+              >
+                <Ionicons name="close" size={20} color={colors.textSecondary} />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              testID="wizard-btn-close"
-              style={wizardStyles.closeBtn}
-              onPress={onClose}
-              activeOpacity={0.7}
-            >
-              <Text style={wizardStyles.closeBtnText}>✕</Text>
-            </TouchableOpacity>
+
+            <View style={wizardStyles.segmentsRow}>
+              {[1, 2, 3, 4].map((seg) => {
+                const isDone = step > seg || step === 5;
+                const isCurrent = step === seg;
+                return (
+                  <View
+                    key={seg}
+                    style={[
+                      wizardStyles.segmentTrack,
+                      { backgroundColor: colors.border },
+                      isCurrent && { backgroundColor: colors.primary },
+                      isDone && { backgroundColor: colors.success },
+                    ]}
+                  />
+                );
+              })}
+            </View>
           </View>
 
-          {/* Progress Bar */}
-          <View style={wizardStyles.progressTrack}>
-            <View style={[wizardStyles.progressFill, { width: progressWidth }]} />
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Main Scrollable Step Content */}
+          <ScrollView
+            contentContainerStyle={wizardStyles.scrollBody}
+            showsVerticalScrollIndicator={false}
+          >
             {/* STEP 1: GENDER & AGE */}
             {step === 1 && (
               <View>
-                <Text style={wizardStyles.stepTitle}>Giới Tính & Độ Tuổi</Text>
-                <Text style={wizardStyles.stepSubtitle}>
-                  Cơ sở sinh học để tính tốc độ chuyển hóa cơ bản (BMR).
+                <Text style={[wizardStyles.stepEyebrow, { color: colors.primary }]}>
+                  Thông tin sinh học
+                </Text>
+                <Text style={[wizardStyles.stepTitle, { color: colors.text }]}>
+                  Giới tính & độ tuổi của bạn?
+                </Text>
+                <Text style={[wizardStyles.stepSubtitle, { color: colors.textMuted }]}>
+                  Dùng cho phương trình y khoa Mifflin-St Jeor để tính năng lượng chuyển hóa cơ bản (BMR).
                 </Text>
 
                 <View style={wizardStyles.genderRow}>
                   {[
-                    { key: 'MALE', emoji: '👨', label: 'Nam' },
-                    { key: 'FEMALE', emoji: '👩', label: 'Nữ' },
-                  ].map((g) => (
-                    <TouchableOpacity
-                      key={g.key}
-                      testID={`wizard-gender-${g.key}`}
-                      style={[
-                        wizardStyles.genderCard,
-                        gender === g.key && wizardStyles.genderCardActive,
-                      ]}
-                      onPress={() => setGender(g.key)}
-                    >
-                      <Text style={wizardStyles.genderEmoji}>{g.emoji}</Text>
-                      <Text
+                    { key: 'MALE', icon: 'male', label: 'Nam' },
+                    { key: 'FEMALE', icon: 'female', label: 'Nữ' },
+                  ].map((g) => {
+                    const active = gender === g.key;
+                    return (
+                      <TouchableOpacity
+                        key={g.key}
+                        testID={`wizard-gender-${g.key}`}
                         style={[
-                          wizardStyles.genderLabel,
-                          gender === g.key && wizardStyles.genderLabelActive,
+                          wizardStyles.genderCard,
+                          {
+                            backgroundColor: active
+                              ? colors.primarySoft
+                              : colors.card,
+                            borderColor: active ? colors.primary : colors.border,
+                          },
                         ]}
+                        onPress={() => setGender(g.key)}
+                        activeOpacity={0.8}
                       >
-                        {g.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                        {active ? (
+                          <View style={wizardStyles.genderCheckBadge}>
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={20}
+                              color={colors.primary}
+                            />
+                          </View>
+                        ) : null}
+                        <View
+                          style={[
+                            wizardStyles.genderIconCircle,
+                            {
+                              backgroundColor: active
+                                ? colors.primary
+                                : colors.cardMuted,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={g.icon}
+                            size={26}
+                            color={active ? '#FFFFFF' : colors.textSecondary}
+                          />
+                        </View>
+                        <Text
+                          style={[
+                            wizardStyles.genderLabel,
+                            { color: active ? colors.primary : colors.text },
+                          ]}
+                        >
+                          {g.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
 
-                <View style={wizardStyles.stepperBox}>
-                  <Text testID="wizard-age-value" style={wizardStyles.stepperBigValue}>
-                    {age}
+                <View
+                  style={[
+                    wizardStyles.instrumentCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      wizardStyles.instrumentLabel,
+                      { color: colors.textMuted },
+                    ]}
+                  >
+                    Độ tuổi hiện tại
                   </Text>
-                  <Text style={wizardStyles.stepperUnit}>tuổi</Text>
+                  <View style={wizardStyles.instrumentValueRow}>
+                    <Text
+                      testID="wizard-age-value"
+                      style={[wizardStyles.stepperBigValue, { color: colors.text }]}
+                    >
+                      {age}
+                    </Text>
+                    <Text
+                      style={[wizardStyles.stepperUnit, { color: colors.textMuted }]}
+                    >
+                      tuổi
+                    </Text>
+                  </View>
+
+                  <View style={wizardStyles.calibrationTicksRow}>
+                    {CALIBRATION_TICKS.map((idx) => (
+                      <View
+                        key={idx}
+                        style={[
+                          idx === 4
+                            ? wizardStyles.calibrationTickMajor
+                            : wizardStyles.calibrationTickMinor,
+                          {
+                            backgroundColor:
+                              idx === 4 ? colors.primary : colors.border,
+                          },
+                        ]}
+                      />
+                    ))}
+                  </View>
+
                   <View style={wizardStyles.stepperControls}>
                     <TouchableOpacity
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                      onPress={() => setAge((v) => Math.max(10, v - 5))}
+                    >
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        −5
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
                       testID="wizard-age-minus"
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setAge((v) => Math.max(10, v - 1))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>−1</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        −1
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       testID="wizard-age-plus"
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.surfaceInverse,
+                          borderColor: colors.surfaceInverse,
+                        },
+                      ]}
                       onPress={() => setAge((v) => Math.min(120, v + 1))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>+1</Text>
+                      <Text
+                        style={[
+                          wizardStyles.stepperBtnText,
+                          { color: colors.textInverse },
+                        ]}
+                      >
+                        +1
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                      onPress={() => setAge((v) => Math.min(120, v + 5))}
+                    >
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        +5
+                      </Text>
                     </TouchableOpacity>
                   </View>
+                </View>
+
+                <Text
+                  style={[wizardStyles.presetsHeader, { color: colors.textMuted }]}
+                >
+                  Chọn nhanh độ tuổi
+                </Text>
+                <View style={wizardStyles.quickPresetsRow}>
+                  {AGE_PRESETS.map((preset) => {
+                    const active = age === preset;
+                    return (
+                      <TouchableOpacity
+                        key={preset}
+                        style={[
+                          wizardStyles.presetChip,
+                          {
+                            backgroundColor: active
+                              ? colors.surfaceInverse
+                              : colors.card,
+                            borderColor: active
+                              ? colors.surfaceInverse
+                              : colors.border,
+                          },
+                        ]}
+                        onPress={() => setAge(preset)}
+                      >
+                        <Text
+                          style={[
+                            wizardStyles.presetChipText,
+                            {
+                              color: active
+                                ? colors.textInverse
+                                : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {preset} tuổi
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
             )}
@@ -221,65 +463,172 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
             {/* STEP 2: HEIGHT */}
             {step === 2 && (
               <View>
-                <Text style={wizardStyles.stepTitle}>Chiều Cao Hiện Tại</Text>
-                <Text style={wizardStyles.stepSubtitle}>
-                  Chọn chiều cao chính xác để tính chỉ số khối cơ thể (BMI).
+                <Text style={[wizardStyles.stepEyebrow, { color: colors.primary }]}>
+                  Chỉ số nhân trắc
+                </Text>
+                <Text style={[wizardStyles.stepTitle, { color: colors.text }]}>
+                  Chiều cao hiện tại của bạn?
+                </Text>
+                <Text style={[wizardStyles.stepSubtitle, { color: colors.textMuted }]}>
+                  Kết hợp với cân nặng để xác định chính xác chỉ số khối cơ thể (BMI).
                 </Text>
 
-                <View style={wizardStyles.stepperBox}>
-                  <Text testID="wizard-height-value" style={wizardStyles.stepperBigValue}>
-                    {heightCm}
+                <View
+                  style={[
+                    wizardStyles.instrumentCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      wizardStyles.instrumentLabel,
+                      { color: colors.textMuted },
+                    ]}
+                  >
+                    Chiều cao (cm)
                   </Text>
-                  <Text style={wizardStyles.stepperUnit}>cm</Text>
+                  <View style={wizardStyles.instrumentValueRow}>
+                    <Text
+                      testID="wizard-height-value"
+                      style={[wizardStyles.stepperBigValue, { color: colors.text }]}
+                    >
+                      {heightCm}
+                    </Text>
+                    <Text
+                      style={[wizardStyles.stepperUnit, { color: colors.textMuted }]}
+                    >
+                      cm
+                    </Text>
+                  </View>
+
+                  <View style={wizardStyles.calibrationTicksRow}>
+                    {CALIBRATION_TICKS.map((idx) => (
+                      <View
+                        key={idx}
+                        style={[
+                          idx === 4
+                            ? wizardStyles.calibrationTickMajor
+                            : wizardStyles.calibrationTickMinor,
+                          {
+                            backgroundColor:
+                              idx === 4 ? colors.primary : colors.border,
+                          },
+                        ]}
+                      />
+                    ))}
+                  </View>
+
                   <View style={wizardStyles.stepperControls}>
                     <TouchableOpacity
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setHeightCm((v) => Math.max(80, v - 5))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>−5</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        −5
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setHeightCm((v) => Math.max(80, v - 1))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>−1</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        −1
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       testID="wizard-height-plus"
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.surfaceInverse,
+                          borderColor: colors.surfaceInverse,
+                        },
+                      ]}
                       onPress={() => setHeightCm((v) => Math.min(250, v + 1))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>+1</Text>
+                      <Text
+                        style={[
+                          wizardStyles.stepperBtnText,
+                          { color: colors.textInverse },
+                        ]}
+                      >
+                        +1
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setHeightCm((v) => Math.min(250, v + 5))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>+5</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        +5
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
 
+                <Text
+                  style={[wizardStyles.presetsHeader, { color: colors.textMuted }]}
+                >
+                  Mốc chiều cao phổ biến
+                </Text>
                 <View style={wizardStyles.quickPresetsRow}>
-                  {[155, 160, 165, 170, 175, 180].map((preset) => (
-                    <TouchableOpacity
-                      key={preset}
-                      style={[
-                        wizardStyles.presetChip,
-                        heightCm === preset && wizardStyles.presetChipActive,
-                      ]}
-                      onPress={() => setHeightCm(preset)}
-                    >
-                      <Text
+                  {HEIGHT_PRESETS.map((preset) => {
+                    const active = heightCm === preset;
+                    return (
+                      <TouchableOpacity
+                        key={preset}
                         style={[
-                          wizardStyles.presetChipText,
-                          heightCm === preset && wizardStyles.presetChipTextActive,
+                          wizardStyles.presetChip,
+                          {
+                            backgroundColor: active
+                              ? colors.surfaceInverse
+                              : colors.card,
+                            borderColor: active
+                              ? colors.surfaceInverse
+                              : colors.border,
+                          },
                         ]}
+                        onPress={() => setHeightCm(preset)}
                       >
-                        {preset} cm
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+                        <Text
+                          style={[
+                            wizardStyles.presetChipText,
+                            {
+                              color: active
+                                ? colors.textInverse
+                                : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {preset} cm
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
             )}
@@ -287,49 +636,196 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
             {/* STEP 3: WEIGHT */}
             {step === 3 && (
               <View>
-                <Text style={wizardStyles.stepTitle}>Cân Nặng Hiện Tại</Text>
-                <Text style={wizardStyles.stepSubtitle}>
-                  Dùng làm mốc tính khẩu phần Protein (g/kg) và nhu cầu nước hàng ngày.
+                <Text style={[wizardStyles.stepEyebrow, { color: colors.primary }]}>
+                  Định lượng thể trạng
+                </Text>
+                <Text style={[wizardStyles.stepTitle, { color: colors.text }]}>
+                  Cân nặng hiện tại của bạn?
+                </Text>
+                <Text style={[wizardStyles.stepSubtitle, { color: colors.textMuted }]}>
+                  Dùng làm mốc tính khẩu phần đạm (g/kg) và nhu cầu nước hằng ngày.
                 </Text>
 
-                <View style={wizardStyles.stepperBox}>
-                  <Text testID="wizard-weight-value" style={wizardStyles.stepperBigValue}>
-                    {weightKg}
+                <View
+                  style={[
+                    wizardStyles.instrumentCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      wizardStyles.instrumentLabel,
+                      { color: colors.textMuted },
+                    ]}
+                  >
+                    Cân nặng (kg)
                   </Text>
-                  <Text style={wizardStyles.stepperUnit}>kg</Text>
+                  <View style={wizardStyles.instrumentValueRow}>
+                    <Text
+                      testID="wizard-weight-value"
+                      style={[wizardStyles.stepperBigValue, { color: colors.text }]}
+                    >
+                      {weightKg}
+                    </Text>
+                    <Text
+                      style={[wizardStyles.stepperUnit, { color: colors.textMuted }]}
+                    >
+                      kg
+                    </Text>
+                  </View>
+
+                  <View style={wizardStyles.calibrationTicksRow}>
+                    {CALIBRATION_TICKS.map((idx) => (
+                      <View
+                        key={idx}
+                        style={[
+                          idx === 4
+                            ? wizardStyles.calibrationTickMajor
+                            : wizardStyles.calibrationTickMinor,
+                          {
+                            backgroundColor:
+                              idx === 4 ? colors.primary : colors.border,
+                          },
+                        ]}
+                      />
+                    ))}
+                  </View>
+
                   <View style={wizardStyles.stepperControls}>
                     <TouchableOpacity
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setWeightKg((v) => Math.max(30, v - 5))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>−5</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        −5
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setWeightKg((v) => Math.max(30, v - 1))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>−1</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        −1
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       testID="wizard-weight-plus"
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.surfaceInverse,
+                          borderColor: colors.surfaceInverse,
+                        },
+                      ]}
                       onPress={() => setWeightKg((v) => Math.min(250, v + 1))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>+1</Text>
+                      <Text
+                        style={[
+                          wizardStyles.stepperBtnText,
+                          { color: colors.textInverse },
+                        ]}
+                      >
+                        +1
+                      </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={wizardStyles.stepperBtn}
+                      style={[
+                        wizardStyles.stepperBtn,
+                        {
+                          backgroundColor: colors.cardMuted,
+                          borderColor: colors.border,
+                        },
+                      ]}
                       onPress={() => setWeightKg((v) => Math.min(250, v + 5))}
                     >
-                      <Text style={wizardStyles.stepperBtnText}>+5</Text>
+                      <Text
+                        style={[wizardStyles.stepperBtnText, { color: colors.text }]}
+                      >
+                        +5
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 </View>
 
-                <View style={wizardStyles.bmiPreviewPill}>
-                  <Text style={wizardStyles.bmiPreviewText}>
-                    BMI ước tính: {metrics.bmi} • {metrics.bmiCat}
+                <View
+                  style={[
+                    wizardStyles.bmiPreviewPill,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons
+                    name="pulse-outline"
+                    size={17}
+                    color={bmiAccentColor}
+                  />
+                  <Text
+                    style={[
+                      wizardStyles.bmiPreviewText,
+                      { color: colors.text },
+                    ]}
+                  >
+                    BMI ước tính:{' '}
+                    <Text style={{ color: bmiAccentColor }}>
+                      {metrics.bmi} • {metrics.bmiCat}
+                    </Text>
                   </Text>
+                </View>
+
+                <Text
+                  style={[wizardStyles.presetsHeader, { color: colors.textMuted }]}
+                >
+                  Chọn nhanh cân nặng
+                </Text>
+                <View style={wizardStyles.quickPresetsRow}>
+                  {WEIGHT_PRESETS.map((preset) => {
+                    const active = weightKg === preset;
+                    return (
+                      <TouchableOpacity
+                        key={preset}
+                        style={[
+                          wizardStyles.presetChip,
+                          {
+                            backgroundColor: active
+                              ? colors.surfaceInverse
+                              : colors.card,
+                            borderColor: active
+                              ? colors.surfaceInverse
+                              : colors.border,
+                          },
+                        ]}
+                        onPress={() => setWeightKg(preset)}
+                      >
+                        <Text
+                          style={[
+                            wizardStyles.presetChipText,
+                            {
+                              color: active
+                                ? colors.textInverse
+                                : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {preset} kg
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
             )}
@@ -337,26 +833,97 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
             {/* STEP 4: GOAL & ACTIVITY */}
             {step === 4 && (
               <View>
-                <Text style={wizardStyles.stepTitle}>Mục Tiêu & Mức Vận Động</Text>
-                <Text style={wizardStyles.stepSubtitle}>
-                  Tùy chỉnh lộ trình năng lượng TDEE phù hợp với lịch sinh hoạt của bạn.
+                <Text style={[wizardStyles.stepEyebrow, { color: colors.primary }]}>
+                  Lộ trình cá nhân hóa
+                </Text>
+                <Text style={[wizardStyles.stepTitle, { color: colors.text }]}>
+                  Mục tiêu & mức vận động
+                </Text>
+                <Text style={[wizardStyles.stepSubtitle, { color: colors.textMuted }]}>
+                  NutriLens sẽ tự tính mục tiêu calo, tỷ lệ đạm – tinh bột – chất béo và lượng nước tối ưu.
                 </Text>
 
-                {GOAL_CARDS.map((g) => (
-                  <TouchableOpacity
-                    key={g.key}
-                    testID={`wizard-goal-${g.key}`}
-                    style={[
-                      wizardStyles.goalCard,
-                      fitnessGoal === g.key && wizardStyles.goalCardActive,
-                    ]}
-                    onPress={() => setFitnessGoal(g.key)}
-                  >
-                    <Text style={wizardStyles.goalCardTitle}>{g.title}</Text>
-                    <Text style={wizardStyles.goalCardSub}>{g.sub}</Text>
-                  </TouchableOpacity>
-                ))}
+                <Text
+                  style={[
+                    wizardStyles.sectionGroupLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Mục tiêu chính
+                </Text>
+                {GOAL_CARDS.map((g) => {
+                  const active = fitnessGoal === g.key;
+                  return (
+                    <TouchableOpacity
+                      key={g.key}
+                      testID={`wizard-goal-${g.key}`}
+                      style={[
+                        wizardStyles.goalCard,
+                        {
+                          backgroundColor: active
+                            ? colors.primarySoft
+                            : colors.card,
+                          borderColor: active ? colors.primary : colors.border,
+                        },
+                      ]}
+                      onPress={() => setFitnessGoal(g.key)}
+                      activeOpacity={0.8}
+                    >
+                      <View
+                        style={[
+                          wizardStyles.goalIconBox,
+                          {
+                            backgroundColor: active
+                              ? colors.primary
+                              : colors.cardMuted,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={g.icon}
+                          size={21}
+                          color={active ? '#FFFFFF' : colors.textSecondary}
+                        />
+                      </View>
+                      <View style={wizardStyles.goalCardBody}>
+                        <Text
+                          style={[
+                            wizardStyles.goalCardTitle,
+                            { color: active ? colors.primary : colors.text },
+                          ]}
+                        >
+                          {g.title}
+                        </Text>
+                        <Text
+                          style={[
+                            wizardStyles.goalCardSub,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          {g.sub}
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name={
+                          active
+                            ? 'checkmark-circle'
+                            : 'ellipse-outline'
+                        }
+                        size={22}
+                        color={active ? colors.primary : colors.border}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
 
+                <Text
+                  style={[
+                    wizardStyles.sectionGroupLabel,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  Tần suất vận động mỗi tuần
+                </Text>
                 <View style={wizardStyles.activityRow}>
                   {ACTIVITY_PILLS.map((act) => {
                     const active = activityLevel === act.key;
@@ -366,14 +933,24 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
                         testID={`wizard-act-${act.key}`}
                         style={[
                           wizardStyles.activityPill,
-                          active && wizardStyles.activityPillActive,
+                          {
+                            backgroundColor: active
+                              ? colors.surfaceInverse
+                              : colors.card,
+                            borderColor: active
+                              ? colors.surfaceInverse
+                              : colors.border,
+                          },
                         ]}
                         onPress={() => setActivityLevel(act.key)}
+                        activeOpacity={0.8}
                       >
                         <Text
                           style={[
                             wizardStyles.activityTitle,
-                            active && wizardStyles.activityTitleActive,
+                            {
+                              color: active ? colors.textInverse : colors.text,
+                            },
                           ]}
                         >
                           {act.title}
@@ -381,7 +958,11 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
                         <Text
                           style={[
                             wizardStyles.activitySub,
-                            active && wizardStyles.activitySubActive,
+                            {
+                              color: active
+                                ? colors.textInverseMuted
+                                : colors.textMuted,
+                            },
                           ]}
                         >
                           {act.sub}
@@ -390,137 +971,418 @@ export function BiometricsWizardModal({ visible, onClose, onCompleted }) {
                     );
                   })}
                 </View>
+
+                <View
+                  testID="wizard-live-estimate"
+                  style={[
+                    wizardStyles.liveEstimateBar,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <View style={wizardStyles.liveEstimateLeft}>
+                    <Ionicons
+                      name="calculator-outline"
+                      size={18}
+                      color={colors.primary}
+                    />
+                    <Text
+                      style={[
+                        wizardStyles.liveEstimateLabel,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      Mục tiêu tự tính mỗi ngày
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      wizardStyles.liveEstimateVal,
+                      { color: colors.primary },
+                    ]}
+                  >
+                    {metrics.calTarget.toLocaleString()} kcal
+                  </Text>
+                </View>
               </View>
             )}
 
-            {/* STEP 5: CELEBRATION SUMMARY */}
+            {/* STEP 5: CLINICAL BLUEPRINT SUMMARY */}
             {step === 5 && (
               <View testID="wizard-step5-summary">
-                <View style={wizardStyles.celebBanner}>
-                  <Text style={wizardStyles.celebEmoji}>🎉 🏆 ✨</Text>
-                  <Text style={wizardStyles.celebTitle}>Hồ Sơ Sức Khỏe Đã Sẵn Sàng!</Text>
-                  <Text style={wizardStyles.celebSub}>
-                    NutriLens đã cá nhân hóa chỉ số năng lượng chuẩn y khoa:
+                <View
+                  style={[
+                    wizardStyles.heroSummaryCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <View
+                    style={[
+                      wizardStyles.celebIconBadge,
+                      { backgroundColor: colors.successBg },
+                    ]}
+                  >
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={32}
+                      color={colors.success}
+                    />
+                  </View>
+                  <Text style={[wizardStyles.celebTitle, { color: colors.text }]}>
+                    Hồ Sơ Dinh Dưỡng Đã Sẵn Sàng
                   </Text>
-                </View>
+                  <Text style={[wizardStyles.celebSub, { color: colors.textMuted }]}>
+                    Chỉ số năng lượng và khẩu phần hằng ngày của bạn đã được cá nhân hóa chuẩn y khoa.
+                  </Text>
 
-                <View style={wizardStyles.metricsGridRow}>
-                  <View style={wizardStyles.metricBox}>
-                    <Text style={wizardStyles.metricLabel}>Chỉ Số BMI</Text>
-                    <Text style={[wizardStyles.metricVal, { color: COLORS.fat }]}>
-                      {metrics.bmi} • {metrics.bmiCat}
+                  <View
+                    style={[
+                      wizardStyles.heroCalorieBox,
+                      {
+                        backgroundColor: colors.primarySoft,
+                        borderColor: colors.primary,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        wizardStyles.heroCalorieLabel,
+                        { color: colors.primary },
+                      ]}
+                    >
+                      Mục Tiêu Calo Tự Tính / Ngày
                     </Text>
-                  </View>
-                  <View style={wizardStyles.metricBox}>
-                    <Text style={wizardStyles.metricLabel}>Năng Lượng BMR</Text>
-                    <Text style={[wizardStyles.metricVal, { color: COLORS.protein }]}>
-                      {metrics.bmr.toLocaleString()} kcal
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={wizardStyles.metricsGridRow}>
-                  <View style={wizardStyles.metricBox}>
-                    <Text style={wizardStyles.metricLabel}>Tiêu Hao TDEE</Text>
-                    <Text style={[wizardStyles.metricVal, { color: COLORS.wizardPurple }]}>
-                      {metrics.tdee.toLocaleString()} kcal
-                    </Text>
-                  </View>
-                  <View style={wizardStyles.metricBox}>
-                    <Text style={wizardStyles.metricLabel}>Mục Tiêu Nạp</Text>
                     <Text
                       testID="wizard-summary-cal-target"
-                      style={[wizardStyles.metricVal, { color: COLORS.primaryDark }]}
+                      style={[
+                        wizardStyles.heroCalorieVal,
+                        { color: colors.primary },
+                      ]}
                     >
                       {metrics.calTarget.toLocaleString()} kcal
                     </Text>
                   </View>
                 </View>
 
-                <View style={wizardStyles.macroSummaryCard}>
-                  <Text style={wizardStyles.macroSummaryTitle}>
-                    🥗 Khuyến Nghị Dinh Dưỡng Hàng Ngày:
+                <View style={wizardStyles.metricsGridRow}>
+                  <View
+                    style={[
+                      wizardStyles.metricBox,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        wizardStyles.metricLabel,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      Chỉ số BMI
+                    </Text>
+                    <Text
+                      style={[wizardStyles.metricVal, { color: bmiAccentColor }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {metrics.bmi} • {metrics.bmiCat}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      wizardStyles.metricBox,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        wizardStyles.metricLabel,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      Mục tiêu Nước
+                    </Text>
+                    <Text
+                      style={[wizardStyles.metricVal, { color: colors.water }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {metrics.waterGoalMl.toLocaleString()} ml
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={wizardStyles.metricsGridRow}>
+                  <View
+                    style={[
+                      wizardStyles.metricBox,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        wizardStyles.metricLabel,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      Năng lượng BMR
+                    </Text>
+                    <Text
+                      style={[wizardStyles.metricVal, { color: colors.text }]}
+                    >
+                      {metrics.bmr.toLocaleString()} kcal
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      wizardStyles.metricBox,
+                      { backgroundColor: colors.card, borderColor: colors.border },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        wizardStyles.metricLabel,
+                        { color: colors.textMuted },
+                      ]}
+                    >
+                      Tiêu hao TDEE
+                    </Text>
+                    <Text
+                      style={[wizardStyles.metricVal, { color: colors.text }]}
+                    >
+                      {metrics.tdee.toLocaleString()} kcal
+                    </Text>
+                  </View>
+                </View>
+
+                <View
+                  style={[
+                    wizardStyles.macroSummaryCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      wizardStyles.macroSummaryTitle,
+                      { color: colors.text },
+                    ]}
+                  >
+                    Phân Bổ Dinh Dưỡng Hằng Ngày
                   </Text>
                   <View style={wizardStyles.macroPillsRow}>
-                    <View style={wizardStyles.macroPill}>
-                      <Text style={[wizardStyles.macroPillText, { color: COLORS.protein }]}>
-                        🥩 Đạm: {metrics.macros.proteinG}g
+                    <View
+                      style={[
+                        wizardStyles.macroPill,
+                        { backgroundColor: colors.proteinBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          wizardStyles.macroPillLabel,
+                          { color: colors.protein },
+                        ]}
+                      >
+                        Đạm
+                      </Text>
+                      <Text
+                        style={[
+                          wizardStyles.macroPillVal,
+                          { color: colors.protein },
+                        ]}
+                      >
+                        {metrics.macros.proteinG}g
                       </Text>
                     </View>
-                    <View style={wizardStyles.macroPill}>
-                      <Text style={[wizardStyles.macroPillText, { color: COLORS.carbs }]}>
-                        🍚 Carb: {metrics.macros.carbsG}g
+                    <View
+                      style={[
+                        wizardStyles.macroPill,
+                        { backgroundColor: colors.carbsBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          wizardStyles.macroPillLabel,
+                          { color: colors.carbs },
+                        ]}
+                      >
+                        Tinh bột
+                      </Text>
+                      <Text
+                        style={[
+                          wizardStyles.macroPillVal,
+                          { color: colors.carbs },
+                        ]}
+                      >
+                        {metrics.macros.carbsG}g
                       </Text>
                     </View>
-                    <View style={wizardStyles.macroPill}>
-                      <Text style={[wizardStyles.macroPillText, { color: COLORS.fat }]}>
-                        🥑 Béo: {metrics.macros.fatG}g
+                    <View
+                      style={[
+                        wizardStyles.macroPill,
+                        { backgroundColor: colors.fatBg },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          wizardStyles.macroPillLabel,
+                          { color: colors.fat },
+                        ]}
+                      >
+                        Chất béo
+                      </Text>
+                      <Text
+                        style={[
+                          wizardStyles.macroPillVal,
+                          { color: colors.fat },
+                        ]}
+                      >
+                        {metrics.macros.fatG}g
                       </Text>
                     </View>
                   </View>
                 </View>
 
                 {syncError ? (
-                  <Text style={[wizardStyles.stepSubtitle, { color: COLORS.danger }]}>
-                    {syncError}
-                  </Text>
+                  <View
+                    style={[
+                      wizardStyles.syncErrorBanner,
+                      { backgroundColor: colors.dangerLight },
+                    ]}
+                  >
+                    <Ionicons
+                      name="alert-circle-outline"
+                      size={18}
+                      color={colors.danger}
+                    />
+                    <Text
+                      style={[
+                        wizardStyles.syncErrorText,
+                        { color: colors.danger },
+                      ]}
+                    >
+                      {syncError}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
             )}
           </ScrollView>
 
-          {/* Footer Navigation */}
-          <View style={wizardStyles.navRow}>
-            {step > 1 && step < 5 && (
-              <TouchableOpacity
-                testID="wizard-btn-back"
-                style={wizardStyles.backBtn}
-                onPress={() => setStep((s) => Math.max(1, s - 1))}
-              >
-                <Text style={wizardStyles.backBtnText}>← Quay Lại</Text>
-              </TouchableOpacity>
-            )}
+          {/* Sticky Ergonomic Footer Navigation */}
+          <View
+            style={[
+              wizardStyles.footerBar,
+              {
+                backgroundColor: colors.card,
+                borderTopColor: colors.borderLight,
+              },
+            ]}
+          >
+            <View style={wizardStyles.navRow}>
+              {step > 1 && step < 5 && (
+                <TouchableOpacity
+                  testID="wizard-btn-back"
+                  style={[
+                    wizardStyles.backBtn,
+                    {
+                      backgroundColor: colors.cardMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => setStep((s) => Math.max(1, s - 1))}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons
+                    name="arrow-back"
+                    size={16}
+                    color={colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      wizardStyles.backBtnText,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Quay Lại
+                  </Text>
+                </TouchableOpacity>
+              )}
 
-            {step < 4 && (
-              <TouchableOpacity
-                testID="wizard-btn-next"
-                style={wizardStyles.nextBtn}
-                onPress={() => setStep((s) => s + 1)}
-              >
-                <Text style={wizardStyles.nextBtnText}>Tiếp Theo →</Text>
-              </TouchableOpacity>
-            )}
+              {step < 4 && (
+                <TouchableOpacity
+                  testID="wizard-btn-next"
+                  style={[
+                    wizardStyles.nextBtn,
+                    { backgroundColor: colors.surfaceInverse },
+                  ]}
+                  onPress={() => setStep((s) => s + 1)}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={[
+                      wizardStyles.nextBtnText,
+                      { color: colors.textInverse },
+                    ]}
+                  >
+                    Tiếp Theo
+                  </Text>
+                  <Ionicons
+                    name="arrow-forward"
+                    size={17}
+                    color={colors.textInverse}
+                  />
+                </TouchableOpacity>
+              )}
 
-            {step === 4 && (
-              <TouchableOpacity
-                testID="wizard-btn-calculate"
-                style={wizardStyles.nextBtn}
-                onPress={handleFinishStep4}
-                disabled={isSyncing}
-              >
-                {isSyncing ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={wizardStyles.nextBtnText}>Tính Chỉ Số & Lưu ✓</Text>
-                )}
-              </TouchableOpacity>
-            )}
+              {step === 4 && (
+                <TouchableOpacity
+                  testID="wizard-btn-calculate"
+                  style={[
+                    wizardStyles.nextBtn,
+                    { backgroundColor: colors.primary },
+                  ]}
+                  onPress={handleFinishStep4}
+                  disabled={isSyncing}
+                  activeOpacity={0.8}
+                >
+                  {isSyncing ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <>
+                      <Text style={wizardStyles.nextBtnText}>
+                        Tính Chỉ Số & Lưu
+                      </Text>
+                      <Ionicons
+                        name="checkmark"
+                        size={18}
+                        color="#FFFFFF"
+                      />
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
 
-            {step === 5 && (
-              <TouchableOpacity
-                testID="wizard-btn-start-app"
-                style={wizardStyles.nextBtn}
-                onPress={() => {
-                  if (onCompleted) onCompleted(metrics);
-                  if (onClose) onClose();
-                }}
-              >
-                <Text style={wizardStyles.nextBtnText}>🚀 Bắt Đầu Khám Phá NutriLens</Text>
-              </TouchableOpacity>
-            )}
+              {step === 5 && (
+                <TouchableOpacity
+                  testID="wizard-btn-start-app"
+                  style={[
+                    wizardStyles.nextBtn,
+                    { backgroundColor: colors.success },
+                  ]}
+                  onPress={() => {
+                    if (onCompleted) onCompleted(metrics);
+                    if (onClose) onClose();
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={wizardStyles.nextBtnText}>
+                    Bắt Đầu Khám Phá NutriLens
+                  </Text>
+                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

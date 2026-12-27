@@ -101,6 +101,7 @@ export const ArCameraSurface = forwardRef(function ArCameraSurface(
       style={style}
       facing={facing}
       enableTorch={torch}
+      active
     />
   );
 });

@@ -9,8 +9,9 @@ import { NutritionProvider } from '../../src/context/NutritionContext';
 import { ProfileScreen } from '../../src/screens/ProfileScreen';
 import { AUTH_TOKEN_STORAGE_KEY } from '../../src/services/httpClient';
 import { USER_STORAGE_KEY } from '../../src/services/authService';
+import { calculateDailyCalorieTarget } from '../../src/utils/biometricsCalculator';
 
-describe('R5: Profile Fast 1-Tap "Sửa Thông Tin" Flow & Theme Toggle', () => {
+describe('R5: Profile Fast 1-Tap "Sửa Thông Tin", Auto Calorie & Collapsible Health Edit', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
@@ -68,12 +69,13 @@ describe('R5: Profile Fast 1-Tap "Sửa Thông Tin" Flow & Theme Toggle', () => 
     expect(screen.queryByTestId('btn-open-wizard')).toBeNull();
     expect(screen.queryByTestId('profile-quick-edit-form')).toBeNull();
 
-    // Open 1-screen quick edit form, update weight & calorie goal, and save
+    // Open 1-screen quick edit form: calorie goal must be auto-calculated (non-editable)
     await fireEvent.press(quickEditBtn);
     expect(await screen.findByTestId('profile-quick-edit-form')).toBeTruthy();
+    expect(screen.queryByTestId('input-calorie-goal')).toBeNull();
+    expect(screen.getByTestId('auto-calorie-goal-preview')).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByTestId('input-weight'), '70');
-    await fireEvent.changeText(screen.getByTestId('input-calorie-goal'), '2150');
+    await fireEvent.changeText(screen.getByTestId('input-weight'), '75');
     await fireEvent.press(screen.getByTestId('btn-save-biometrics-quick'));
 
     await waitFor(() => {
@@ -84,6 +86,27 @@ describe('R5: Profile Fast 1-Tap "Sửa Thông Tin" Flow & Theme Toggle', () => 
       ([u, i]) => u.includes('/api/v1/auth/profile') && i?.method === 'PUT'
     );
     expect(putCall).toBeTruthy();
+    const sentPayload = JSON.parse(putCall[1].body);
+    const expectedAutoKcal = calculateDailyCalorieTarget(
+      75,
+      173,
+      26,
+      'MALE',
+      'MODERATE',
+      'LOSE_WEIGHT'
+    );
+    expect(sentPayload.dailyCalorieGoal).toBe(expectedAutoKcal);
+
+    // Health conditions & allergies chips remain collapsed until tapping "Sửa Bệnh Lý & Dị Ứng"
+    expect(screen.queryByTestId('profile-health-edit-form')).toBeNull();
+    expect(screen.queryByTestId('chip-condition-DIABETES')).toBeNull();
+    await fireEvent.press(screen.getByTestId('btn-edit-health'));
+    expect(await screen.findByTestId('profile-health-edit-form')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chip-condition-DIABETES'));
+    await fireEvent.press(screen.getByTestId('btn-save-profile'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('profile-health-edit-form')).toBeNull();
+    });
 
     // Theme switcher toggles Light <-> Dark cleanly
     const themeBtn = screen.getByTestId('btn-toggle-theme');

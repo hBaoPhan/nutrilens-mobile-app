@@ -80,6 +80,7 @@ export const insightsStyles = StyleSheet.create({
     borderRadius: RADIUS.xxl,
     padding: SPACING.base,
     marginBottom: SPACING.md,
+    overflow: 'hidden',
     ...SHADOWS.card,
   },
   chartTitle: {
@@ -89,9 +90,11 @@ export const insightsStyles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   chartWrapper: {
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: SPACING.xs,
+    overflow: 'hidden',
   },
   legendRow: {
     flexDirection: 'row',

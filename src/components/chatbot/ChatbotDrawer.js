@@ -13,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useChatbot } from '../../context/ChatbotContext';
+import { formatAssistantPlainText } from '../../utils/chatFormatter';
 import { chatbotStyles } from '../../styles/chatbot.styles';
 
 export const QUICK_PROMPTS = [
@@ -79,8 +80,8 @@ export function ChatbotDrawer() {
                   style={chatbotStyles.drawerStatus}
                 >
                   {isLoading
-                    ? '● Đang phân tích lâm sàng...'
-                    : '● Trực tuyến • RAG Clinical + Fitness'}
+                    ? '● Đang phân tích dinh dưỡng...'
+                    : '● Trực tuyến • Tư vấn dinh dưỡng & tập luyện'}
                 </Text>
               </View>
             </View>
@@ -202,18 +203,19 @@ export function ChatbotDrawer() {
                             ]
                       }
                     >
-                      {msg.text}
+                      {isUser ? msg.text : formatAssistantPlainText(msg.text)}
                     </Text>
                   </View>
-                  <Text
-                    style={[
-                      chatbotStyles.bubbleMeta,
-                      { color: colors.textLight },
-                    ]}
-                  >
-                    {msg.time}
-                    {!isUser && msg.modelSource ? ` • ${msg.modelSource}` : ''}
-                  </Text>
+                  {msg.time ? (
+                    <Text
+                      style={[
+                        chatbotStyles.bubbleMeta,
+                        { color: colors.textLight },
+                      ]}
+                    >
+                      {msg.time}
+                    </Text>
+                  ) : null}
                 </View>
               );
             })}

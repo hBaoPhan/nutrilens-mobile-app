@@ -1,4 +1,5 @@
 import { FOODS_DATABASE, findFoodByCode } from '../constants/foodsData';
+import { evaluateClinicalFoodWarnings } from './clinicalHealth';
 
 const MEAL_TYPE_VN = {
   BREAKFAST: 'Bữa Sáng',
@@ -136,6 +137,47 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     }
 
     topDish = baseDish;
+  } else if (Array.isArray(raw.candidateDishes) && raw.candidateDishes.length > 0) {
+    const firstCand = raw.candidateDishes.find((c) => c && (c.foodCode || c.displayName));
+    if (firstCand) {
+      const dbMatch = findLocalFoodMatch(firstCand.foodCode, firstCand.displayName, catalog);
+      const weightG = Number(firstCand.servingWeightG || dbMatch?.weightG || 200);
+      const factor = weightG / 100;
+      topDish = {
+        foodCode: firstCand.foodCode || dbMatch?.foodCode || '',
+        displayName: firstCand.displayName || dbMatch?.name || firstCand.foodCode || '',
+        category: firstCand.category || dbMatch?.category || '',
+        emoji: firstCand.emoji || dbMatch?.emoji || '🍲',
+        iconType: firstCand.iconType || dbMatch?.iconType || 'salad',
+        iconBgColor: firstCand.iconBgColor || dbMatch?.iconBgColor || '#E0F2F1',
+        iconColor: firstCand.iconColor || dbMatch?.iconColor || '#0D9488',
+        suggestedWeightG: Math.round(weightG),
+        suggestedVolumeCm3: Math.round(Number(firstCand.servingVolumeCm3 || dbMatch?.volumeCm3 || weightG)),
+        estimatedKcal: Math.round(
+          firstCand.kcalPer100g != null
+            ? Number(firstCand.kcalPer100g) * factor
+            : Number(dbMatch?.kcal || 0)
+        ),
+        proteinG:
+          Math.round(
+            (firstCand.proteinPer100g != null
+              ? Number(firstCand.proteinPer100g) * factor
+              : Number(dbMatch?.proteinG || 0)) * 10
+          ) / 10,
+        carbG:
+          Math.round(
+            (firstCand.carbPer100g != null
+              ? Number(firstCand.carbPer100g) * factor
+              : Number(dbMatch?.carbsG || 0)) * 10
+          ) / 10,
+        fatG:
+          Math.round(
+            (firstCand.fatPer100g != null
+              ? Number(firstCand.fatPer100g) * factor
+              : Number(dbMatch?.fatG || 0)) * 10
+          ) / 10,
+      };
+    }
   }
 
   if (!topDish && !aiReasoningSummary) {
@@ -162,5 +204,123 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     modelSource,
     topDish,
     recommendedDishes: topDish ? [topDish] : [],
+  };
+}
+
+/**
+ * Generates a clinically safe local meal recommendation when recommendation-service
+ * is unreachable or returns empty on initial load, honoring allergies & health conditions.
+ */
+export function buildLocalFallbackRecommendation({
+  catalog = FOODS_DATABASE,
+  dailyGoal = 2000,
+  consumedKcal = 0,
+  fitnessGoal = 'MAINTAIN',
+  healthConditionsCsv = '',
+  allergiesCsv = '',
+  now = new Date(),
+} = {}) {
+  const safeGoal = Math.max(1000, Math.round(Number(dailyGoal) || 2000));
+  const safeConsumed = Math.max(0, Math.round(Number(consumedKcal) || 0));
+  const remainingTodayKcal = Math.max(0, safeGoal - safeConsumed);
+
+  const hour = typeof now?.getHours === 'function' ? now.getHours() : 12;
+  let currentMealType = 'DINNER';
+  if (hour < 10) currentMealType = 'BREAKFAST';
+  else if (hour < 14) currentMealType = 'LUNCH';
+  else if (hour < 17) currentMealType = 'SNACK';
+
+  const mealShare = currentMealType === 'SNACK' ? 0.2 : 0.35;
+  const targetMealKcal = Math.round(
+    remainingTodayKcal > 0
+      ? Math.min(Math.max(remainingTodayKcal * mealShare, 220), 650)
+      : 300
+  );
+
+  const sourceList =
+    Array.isArray(catalog) && catalog.length > 0 ? catalog : FOODS_DATABASE;
+
+  const isClinicallySafe = (item) => {
+    if (!item || !item.foodCode) return false;
+    const check = evaluateClinicalFoodWarnings(
+      [item.foodCode],
+      healthConditionsCsv,
+      allergiesCsv
+    );
+    return !check.hasCriticalAllergy && check.warnings.length === 0;
+  };
+
+  let candidates = sourceList.filter(
+    (item) => isClinicallySafe(item) && Number(item.kcal || 0) >= 120
+  );
+  if (candidates.length === 0) {
+    candidates = sourceList.filter(isClinicallySafe);
+  }
+  if (candidates.length === 0) {
+    candidates = FOODS_DATABASE;
+  }
+
+  const normGoal = String(fitnessGoal || 'MAINTAIN').trim().toUpperCase();
+  const scored = candidates
+    .map((item) => {
+      const kcal = Number(item.kcal || 250);
+      const protein = Number(item.proteinG || 10);
+      const kcalDiff = Math.abs(kcal - targetMealKcal);
+      let score = -kcalDiff;
+      if (normGoal === 'LOSE_WEIGHT' || normGoal === 'LOSE_LIGHT') {
+        score += protein * 8 - (kcal > targetMealKcal + 120 ? 150 : 0);
+      } else if (normGoal === 'GAIN_WEIGHT' || normGoal === 'GAIN_MUSCLE') {
+        score += protein * 5 + kcal * 0.25;
+      } else {
+        score += protein * 4;
+      }
+      return { item, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const chosen = scored[0]?.item || FOODS_DATABASE[0];
+  const mealVn = formatMealTypeVn(currentMealType);
+  const goalHint =
+    normGoal === 'LOSE_WEIGHT' || normGoal === 'LOSE_LIGHT'
+      ? 'ưu tiên đạm nạc giúp no lâu và kiểm soát năng lượng cho mục tiêu giảm cân'
+      : normGoal === 'GAIN_WEIGHT' || normGoal === 'GAIN_MUSCLE'
+        ? 'giàu năng lượng và đạm hỗ trợ mục tiêu tăng cân, phục hồi cơ bắp'
+        : 'cân bằng giữa đạm, tinh bột và chất béo giúp duy trì thể trạng ổn định';
+
+  const aiAdvice =
+    remainingTodayKcal > 0
+      ? `Bạn còn ${remainingTodayKcal.toLocaleString()} kcal hôm nay. ${chosen.name} phù hợp cho ${mealVn.toLowerCase()}, ${goalHint}.`
+      : `Bạn đã gần đạt hạn mức calo hôm nay. Gợi ý khẩu phần nhẹ ${chosen.name} cho ${mealVn.toLowerCase()} để cân đối dinh dưỡng.`;
+
+  return {
+    currentMealType,
+    targetMealType: mealVn,
+    targetMealKcal: Math.round(chosen.kcal || targetMealKcal),
+    recommendedDish: chosen.name,
+    foodCode: chosen.foodCode,
+    targetDailyKcal: safeGoal,
+    consumedTodayKcal: safeConsumed,
+    remainingTodayKcal,
+    healthGoal: normGoal,
+    aiAdvice,
+    aiReasoningSummary: aiAdvice,
+    modelSource: 'local-clinical-fallback',
+    recommendedDishes: [
+      {
+        foodCode: chosen.foodCode,
+        displayName: chosen.name,
+        category: chosen.category || '',
+        emoji: chosen.emoji || '🍲',
+        iconType: chosen.iconType || 'salad',
+        iconBgColor: chosen.iconBgColor || '#E0F2F1',
+        iconColor: chosen.iconColor || '#0D9488',
+        suggestedWeightG: Math.round(chosen.weightG || 250),
+        suggestedVolumeCm3: Math.round(chosen.volumeCm3 || 250),
+        estimatedKcal: Math.round(chosen.kcal || 350),
+        proteinG: chosen.proteinG || 0,
+        carbG: chosen.carbsG || 0,
+        fatG: chosen.fatG || 0,
+      },
+    ],
   };
 }

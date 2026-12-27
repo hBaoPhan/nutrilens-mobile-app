@@ -65,3 +65,21 @@ jest.mock('expo-image-manipulator', () => ({
   manipulateAsync: jest.fn((uri) => Promise.resolve({ uri, width: 640, height: 640 })),
   SaveFormat: { JPEG: 'jpeg', PNG: 'png' },
 }));
+
+// Mock expo-web-browser & expo-auth-session Google provider
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(),
+}));
+
+jest.mock('expo-auth-session/providers/google', () => ({
+  useIdTokenAuthRequest: jest.fn(() => [{ url: 'https://accounts.google.com' }, null, jest.fn()]),
+}));
+
+// Mock expo-web-browser & expo-auth-session Google provider for deterministic Jest tests
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(),
+}));
+
+jest.mock('expo-auth-session/providers/google', () => ({
+  useIdTokenAuthRequest: jest.fn(() => [null, null, jest.fn()]),
+}));

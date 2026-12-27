@@ -5,6 +5,8 @@ import App from '../../App';
 import { normalizeSegmentationResponse, visionService } from '../../src/services/visionService';
 import { nutritionService } from '../../src/services/nutritionService';
 import { ScannerScreen } from '../../src/screens/ScannerScreen';
+import { appStyles } from '../../src/styles/app.styles';
+import { scannerStyles } from '../../src/styles/scanner.styles';
 import { AuthProvider } from '../../src/context/AuthContext';
 import { NutritionProvider } from '../../src/context/NutritionContext';
 import { ScanResultSheet } from '../../src/components/scanner/ScanResultSheet';
@@ -28,15 +30,14 @@ describe('P5: Scanner Auth Gate & 30-Class Vision / Allergy Integration', () => 
     global.fetch = originalFetch;
   });
 
-  test('blocks guest from opening Scanner, prompts login modal, and redirects to Profile login', async () => {
+  test('blocks guest behind Login/Register screen with Scanner and other tabs completely hidden', async () => {
     await render(<App />);
 
-    await fireEvent.press(screen.getByTestId('nav-fab-scanner'));
-    expect(await screen.findByTestId('scanner-auth-gate-modal')).toBeTruthy();
+    expect(await screen.findByTestId('auth-only-screen')).toBeTruthy();
+    expect(screen.getByTestId('btn-submit-login')).toBeTruthy();
+    expect(screen.getByTestId('tab-register')).toBeTruthy();
+    expect(screen.queryByTestId('nav-fab-scanner')).toBeNull();
     expect(screen.queryByTestId('scanner-screen-root')).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('scanner-gate-btn-login'));
-    expect(await screen.findByTestId('btn-submit-login')).toBeTruthy();
   });
 
   test('allows authenticated user to open shutter-only Scanner screen directly', async () => {
@@ -142,5 +143,21 @@ describe('P5: Scanner Auth Gate & 30-Class Vision / Allergy Integration', () => 
 
     segmentSpy.mockRestore();
     analyzeSpy.mockRestore();
+  });
+
+  test('scanner host and HUD overlay define explicit absolute fill coordinates (RN 0.88 safe)', () => {
+    for (const styleObj of [
+      appStyles.scannerFullScreenHost,
+      scannerStyles.overlayContainer,
+      scannerStyles.flashOverlay,
+    ]) {
+      expect(styleObj).toMatchObject({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+      });
+    }
   });
 });

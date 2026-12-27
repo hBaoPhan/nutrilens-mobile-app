@@ -149,6 +149,81 @@ export const authService = {
     return data;
   },
 
+  async requestRegistrationOtp(registrationData) {
+    const cleanUser = String(registrationData.username || '').trim();
+    const password = String(registrationData.password || '');
+    const email = String(registrationData.email || '').trim().toLowerCase();
+    const fullName = String(registrationData.fullName || '').trim();
+
+    if (fullName.length < 2) {
+      throw new Error('Vui lòng nhập họ và tên (tối thiểu 2 ký tự).');
+    }
+    if (cleanUser.length < 3) {
+      throw new Error('Tên đăng nhập phải có ít nhất 3 ký tự.');
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('Vui lòng nhập địa chỉ email hợp lệ để nhận mã OTP.');
+    }
+    if (password.length < 6) {
+      throw new Error('Mật khẩu phải có ít nhất 6 ký tự.');
+    }
+
+    const payload = {
+      username: cleanUser,
+      password,
+      email,
+      fullName,
+      weightKg: parseFloat(registrationData.weightKg) || 65.0,
+    };
+
+    return httpClient.post(API_ENDPOINTS.AUTH_REGISTER_REQUEST_OTP, payload, {
+      auth: false,
+      headers: getDeviceHeaders(),
+      timeoutMs: 18000,
+    });
+  },
+
+  async verifyRegistrationOtp({ email, otpCode }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanOtp = String(otpCode || '').trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('Địa chỉ email xác thực không hợp lệ.');
+    }
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      throw new Error('Vui lòng nhập đủ 6 chữ số mã OTP.');
+    }
+
+    const data = await httpClient.post(
+      API_ENDPOINTS.AUTH_REGISTER_VERIFY_OTP,
+      { email: cleanEmail, otpCode: cleanOtp },
+      { auth: false, headers: getDeviceHeaders() }
+    );
+
+    if (data && data.token) {
+      await this.persistSession(data);
+    }
+    return data;
+  },
+
+  async loginWithGoogle(idToken) {
+    const cleanToken = String(idToken || '').trim();
+    if (cleanToken.length < 20) {
+      throw new Error('Không nhận được mã xác thực hợp lệ từ Google.');
+    }
+
+    const data = await httpClient.post(
+      API_ENDPOINTS.AUTH_GOOGLE,
+      { idToken: cleanToken },
+      { auth: false, headers: getDeviceHeaders(), timeoutMs: 15000 }
+    );
+
+    if (data && data.token) {
+      await this.persistSession(data);
+    }
+    return data;
+  },
+
   async refreshSession() {
     const refreshToken = await this.getStoredRefreshToken();
     if (!refreshToken) return null;
