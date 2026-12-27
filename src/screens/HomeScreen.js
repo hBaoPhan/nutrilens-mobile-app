@@ -157,7 +157,15 @@ export function HomeScreen({ onNavigateTab }) {
           onSelectMeal={handleSelectQuickMeal}
         />
 
-        {/* 4. Next Meal Recommendation (Directly after Today's Meals, above Daily Tip) */}
+        {/* 4. Calibrated 9-Segment Water Intake Tracker */}
+        <WaterIntakeCard
+          waterMl={waterMl}
+          waterGoalMl={waterGoalMl}
+          onAddWater={addWaterIntake}
+          onResetWater={resetWaterIntake}
+        />
+
+        {/* 5. Next Meal Recommendation (Below Water Intake, above Daily Tip) */}
         {displayedRecommendation ? (
           <View testID="home-section-recommendation">
             <View style={homeStyles.sectionHeader}>
@@ -182,14 +190,6 @@ export function HomeScreen({ onNavigateTab }) {
             />
           </View>
         ) : null}
-
-        {/* 5. Calibrated 9-Segment Water Intake Tracker */}
-        <WaterIntakeCard
-          waterMl={waterMl}
-          waterGoalMl={waterGoalMl}
-          onAddWater={addWaterIntake}
-          onResetWater={resetWaterIntake}
-        />
 
         {/* 6. Daily Health Tip Card */}
         <View testID="home-section-tip">
