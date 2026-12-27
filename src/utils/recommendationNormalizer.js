@@ -73,27 +73,44 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
   const modelSource = String(
     raw.recommendationSource || raw.modelSource || ''
   ).trim();
+  const recommendationType = String(
+    raw.recommendationType || 'SINGLE_DISH'
+  ).trim().toUpperCase();
+  const clinicalWarnings = Array.isArray(raw.clinicalWarnings)
+    ? raw.clinicalWarnings.map((w) => String(w || '').trim()).filter(Boolean)
+    : [];
+
+  const normalizeDishItem = (item) => {
+    if (!item || typeof item !== 'object') return null;
+    const dbMatch = findLocalFoodMatch(item.foodCode, item.displayName, catalog);
+    return {
+      foodCode: item.foodCode || dbMatch?.foodCode || '',
+      displayName: item.displayName || dbMatch?.name || item.foodCode || '',
+      category: item.category || dbMatch?.category || '',
+      emoji: item.emoji || dbMatch?.emoji || '🍲',
+      iconType: item.iconType || dbMatch?.iconType || 'salad',
+      iconBgColor: item.iconBgColor || dbMatch?.iconBgColor || '#E0F2F1',
+      iconColor: item.iconColor || dbMatch?.iconColor || '#0D9488',
+      suggestedWeightG: Math.round(Number(item.suggestedWeightG || dbMatch?.weightG || 200)),
+      suggestedVolumeCm3: Math.round(Number(item.suggestedVolumeCm3 || dbMatch?.volumeCm3 || 200)),
+      estimatedKcal: Math.round(Number(item.estimatedKcal || item.kcal || dbMatch?.kcal || 0)),
+      proteinG: Math.round(Number(item.proteinG ?? dbMatch?.proteinG ?? 0) * 10) / 10,
+      carbG: Math.round(Number(item.carbG ?? item.carbsG ?? dbMatch?.carbsG ?? 0) * 10) / 10,
+      fatG: Math.round(Number(item.fatG ?? dbMatch?.fatG ?? 0) * 10) / 10,
+      suitabilityNote: String(item.suitabilityNote || '').trim(),
+    };
+  };
+
+  const comboItems = Array.isArray(raw.comboItems)
+    ? raw.comboItems.map(normalizeDishItem).filter(Boolean)
+    : [];
 
   let topDish = null;
 
-  if (Array.isArray(raw.recommendedDishes) && raw.recommendedDishes.length > 0) {
-    const first = raw.recommendedDishes[0];
-    const dbMatch = findLocalFoodMatch(first.foodCode, first.displayName, catalog);
-    topDish = {
-      foodCode: first.foodCode || dbMatch?.foodCode || '',
-      displayName: first.displayName || dbMatch?.name || first.foodCode || '',
-      category: first.category || dbMatch?.category || '',
-      emoji: first.emoji || dbMatch?.emoji || '🍲',
-      iconType: first.iconType || dbMatch?.iconType || 'salad',
-      iconBgColor: first.iconBgColor || dbMatch?.iconBgColor || '#E0F2F1',
-      iconColor: first.iconColor || dbMatch?.iconColor || '#0D9488',
-      suggestedWeightG: Math.round(Number(first.suggestedWeightG || dbMatch?.weightG || 250)),
-      suggestedVolumeCm3: Math.round(Number(first.suggestedVolumeCm3 || dbMatch?.volumeCm3 || 250)),
-      estimatedKcal: Math.round(Number(first.estimatedKcal || first.kcal || dbMatch?.kcal || 0)),
-      proteinG: Math.round(Number(first.proteinG ?? dbMatch?.proteinG ?? 0) * 10) / 10,
-      carbG: Math.round(Number(first.carbG ?? first.carbsG ?? dbMatch?.carbsG ?? 0) * 10) / 10,
-      fatG: Math.round(Number(first.fatG ?? dbMatch?.fatG ?? 0) * 10) / 10,
-    };
+  if (recommendationType === 'NO_SAFE_MATCH') {
+    topDish = null;
+  } else if (Array.isArray(raw.recommendedDishes) && raw.recommendedDishes.length > 0) {
+    topDish = normalizeDishItem(raw.recommendedDishes[0]);
   } else if (raw.foodCode || raw.recommendedDish) {
     const cand = findMatchingCandidate(raw.candidateDishes, raw.foodCode, raw.recommendedDish);
     const dbMatch = findLocalFoodMatch(
@@ -180,7 +197,7 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     }
   }
 
-  if (!topDish && !aiReasoningSummary) {
+  if (!topDish && !aiReasoningSummary && recommendationType !== 'NO_SAFE_MATCH') {
     return null;
   }
 
@@ -202,6 +219,9 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     remainingKcalToday,
     aiReasoningSummary,
     modelSource,
+    recommendationType,
+    clinicalWarnings,
+    comboItems,
     topDish,
     recommendedDishes: topDish ? [topDish] : [],
   };

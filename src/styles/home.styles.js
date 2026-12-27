@@ -384,6 +384,66 @@ export const homeStyles = StyleSheet.create({
     color: COLORS.textSecondary,
     lineHeight: 20,
   },
+  recommendComboContainer: {
+    marginTop: 6,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    backgroundColor: COLORS.cardMuted,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  recommendComboHeader: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: COLORS.textMuted,
+  },
+  recommendComboItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  recommendComboItemInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  recommendComboItemName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  recommendComboItemMeta: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+    marginTop: 1,
+    ...TYPOGRAPHY.tabularNums,
+  },
+  recommendAllergyGuardBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginVertical: SPACING.xs,
+    padding: SPACING.md,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+  },
+  recommendAllergyGuardTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  recommendAllergyGuardTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 3,
+  },
+  recommendAllergyGuardBody: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
 
   // Daily Nutrition Tip Card
   tipCard: {

@@ -16,6 +16,32 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
   if (!normalized) return null;
 
   const dish = normalized.topDish;
+  const isEatCleanCombo =
+    normalized.recommendationType === 'EAT_CLEAN_COMBO' &&
+    Array.isArray(normalized.comboItems) &&
+    normalized.comboItems.length > 0;
+  const isNoSafeMatch = normalized.recommendationType === 'NO_SAFE_MATCH';
+
+  const badgeBg = isNoSafeMatch
+    ? colors.dangerBg || '#FEE2E2'
+    : isEatCleanCombo
+      ? colors.successBg || '#DCFCE7'
+      : colors.primarySoft;
+  const badgeColor = isNoSafeMatch
+    ? colors.danger
+    : isEatCleanCombo
+      ? colors.success
+      : colors.primary;
+  const badgeLabel = isNoSafeMatch
+    ? 'Bảo Vệ Dị Ứng'
+    : isEatCleanCombo
+      ? 'Combo Eat Clean'
+      : 'Gợi Ý Thông Minh';
+  const badgeIcon = isNoSafeMatch
+    ? 'shield-checkmark'
+    : isEatCleanCombo
+      ? 'leaf'
+      : 'sparkles';
 
   return (
     <View
@@ -27,14 +53,12 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
     >
       <View style={homeStyles.recommendHeader}>
         <View
-          style={[
-            homeStyles.recommendAiBadge,
-            { backgroundColor: colors.primarySoft },
-          ]}
+          testID="recommendation-type-badge"
+          style={[homeStyles.recommendAiBadge, { backgroundColor: badgeBg }]}
         >
-          <Ionicons name="sparkles" size={13} color={colors.primary} />
-          <Text style={[homeStyles.recommendAiText, { color: colors.primary }]}>
-            Gợi Ý Thông Minh
+          <Ionicons name={badgeIcon} size={13} color={badgeColor} />
+          <Text style={[homeStyles.recommendAiText, { color: badgeColor }]}>
+            {badgeLabel}
           </Text>
         </View>
         <Text
@@ -44,6 +68,40 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
           {normalized.targetMealType} • {normalized.targetMealKcal} kcal
         </Text>
       </View>
+
+      {isNoSafeMatch ? (
+        <View
+          testID="recommendation-allergy-guard"
+          style={[
+            homeStyles.recommendAllergyGuardBox,
+            {
+              backgroundColor: colors.dangerBg || '#FEF2F2',
+              borderColor: colors.dangerBorder || colors.danger,
+            },
+          ]}
+        >
+          <Ionicons name="alert-circle" size={20} color={colors.danger} />
+          <View style={homeStyles.recommendAllergyGuardTextWrap}>
+            <Text
+              style={[
+                homeStyles.recommendAllergyGuardTitle,
+                { color: colors.danger },
+              ]}
+            >
+              Chưa có món an toàn tuyệt đối trong danh mục
+            </Text>
+            <Text
+              style={[
+                homeStyles.recommendAllergyGuardBody,
+                { color: colors.textSecondary },
+              ]}
+            >
+              {normalized.clinicalWarnings?.[0] ||
+                'Toàn bộ món ứng viên hiện trùng với hồ sơ dị ứng của bạn.'}
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       {dish ? (
         <TouchableOpacity
@@ -78,6 +136,61 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
             </Text>
           </View>
         </TouchableOpacity>
+      ) : null}
+
+      {isEatCleanCombo ? (
+        <View
+          testID="recommendation-combo-list"
+          style={[
+            homeStyles.recommendComboContainer,
+            {
+              backgroundColor: colors.cardMuted,
+              borderColor: colors.borderLight,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              homeStyles.recommendComboHeader,
+              { color: colors.textMuted },
+            ]}
+          >
+            Thành phần đĩa Eat Clean ({normalized.comboItems.length} nhóm chất)
+          </Text>
+          {normalized.comboItems.map((part, idx) => (
+            <View
+              key={`${part.foodCode || idx}_${idx}`}
+              testID={`recommendation-combo-item-${idx}`}
+              style={homeStyles.recommendComboItemRow}
+            >
+              <FoodIconBadge
+                iconType={part.iconType}
+                bgColor={part.iconBgColor}
+                iconColor={part.iconColor}
+                size={30}
+              />
+              <View style={homeStyles.recommendComboItemInfo}>
+                <Text
+                  style={[
+                    homeStyles.recommendComboItemName,
+                    { color: colors.text },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {part.displayName}
+                </Text>
+                <Text
+                  style={[
+                    homeStyles.recommendComboItemMeta,
+                    { color: colors.textMuted },
+                  ]}
+                >
+                  {part.suggestedWeightG}g • {part.estimatedKcal} kcal • Đạm {part.proteinG}g
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
       ) : null}
 
       {normalized.aiReasoningSummary ? (

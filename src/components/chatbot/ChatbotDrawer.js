@@ -33,6 +33,7 @@ export function ChatbotDrawer() {
     loadOlderMessages,
     hasSummary,
     isLoading,
+    isStreaming,
     sendQuery,
     resetConversation,
   } = useChatbot();
@@ -79,9 +80,11 @@ export function ChatbotDrawer() {
                   testID="chatbot-status-text"
                   style={chatbotStyles.drawerStatus}
                 >
-                  {isLoading
-                    ? '● Đang phân tích dinh dưỡng...'
-                    : '● Trực tuyến • Tư vấn dinh dưỡng & tập luyện'}
+                  {isStreaming
+                    ? '● Đang trả lời trực tiếp...'
+                    : isLoading
+                      ? '● Đang phân tích lâm sàng...'
+                      : '● Trực tuyến • Hỗ trợ Dinh dưỡng & Tập luyện'}
                 </Text>
               </View>
             </View>
@@ -206,16 +209,14 @@ export function ChatbotDrawer() {
                       {isUser ? msg.text : formatAssistantPlainText(msg.text)}
                     </Text>
                   </View>
-                  {msg.time ? (
-                    <Text
-                      style={[
-                        chatbotStyles.bubbleMeta,
-                        { color: colors.textLight },
-                      ]}
-                    >
-                      {msg.time}
-                    </Text>
-                  ) : null}
+                  <Text
+                    style={[
+                      chatbotStyles.bubbleMeta,
+                      { color: colors.textLight },
+                    ]}
+                  >
+                    {msg.time}
+                  </Text>
                 </View>
               );
             })}
