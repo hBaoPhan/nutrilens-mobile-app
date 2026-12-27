@@ -1,5 +1,6 @@
 import { FOODS_DATABASE, findFoodByCode } from '../constants/foodsData';
 import { evaluateClinicalFoodWarnings } from './clinicalHealth';
+import { formatAssistantPlainText } from './chatFormatter';
 
 const MEAL_TYPE_VN = {
   BREAKFAST: 'Bữa Sáng',
@@ -57,9 +58,9 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
   if (!raw || typeof raw !== 'object') return null;
 
   const targetMealType = formatMealTypeVn(raw.targetMealType || raw.currentMealType);
-  const aiReasoningSummary = String(
+  const aiReasoningSummary = formatAssistantPlainText(
     raw.aiReasoningSummary || raw.aiAdvice || ''
-  ).trim();
+  );
   const fitnessGoal = String(raw.fitnessGoal || raw.healthGoal || '').trim();
   const dailyCalorieGoal = Math.round(
     Number(raw.dailyCalorieGoal || raw.targetDailyKcal || 0)
@@ -77,7 +78,7 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     raw.recommendationType || 'SINGLE_DISH'
   ).trim().toUpperCase();
   const clinicalWarnings = Array.isArray(raw.clinicalWarnings)
-    ? raw.clinicalWarnings.map((w) => String(w || '').trim()).filter(Boolean)
+    ? raw.clinicalWarnings.map((w) => formatAssistantPlainText(w || '')).filter(Boolean)
     : [];
 
   const normalizeDishItem = (item) => {
@@ -85,7 +86,9 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
     const dbMatch = findLocalFoodMatch(item.foodCode, item.displayName, catalog);
     return {
       foodCode: item.foodCode || dbMatch?.foodCode || '',
-      displayName: item.displayName || dbMatch?.name || item.foodCode || '',
+      displayName: formatAssistantPlainText(
+        item.displayName || dbMatch?.name || item.foodCode || ''
+      ),
       category: item.category || dbMatch?.category || '',
       emoji: item.emoji || dbMatch?.emoji || '🍲',
       iconType: item.iconType || dbMatch?.iconType || 'salad',
@@ -97,7 +100,7 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
       proteinG: Math.round(Number(item.proteinG ?? dbMatch?.proteinG ?? 0) * 10) / 10,
       carbG: Math.round(Number(item.carbG ?? item.carbsG ?? dbMatch?.carbsG ?? 0) * 10) / 10,
       fatG: Math.round(Number(item.fatG ?? dbMatch?.fatG ?? 0) * 10) / 10,
-      suitabilityNote: String(item.suitabilityNote || '').trim(),
+      suitabilityNote: formatAssistantPlainText(item.suitabilityNote || ''),
     };
   };
 
@@ -121,8 +124,9 @@ export function normalizeMealRecommendation(raw, catalog = FOODS_DATABASE) {
 
     const baseDish = {
       foodCode: raw.foodCode || cand?.foodCode || dbMatch?.foodCode || '',
-      displayName:
-        raw.recommendedDish || cand?.displayName || dbMatch?.name || raw.foodCode || '',
+      displayName: formatAssistantPlainText(
+        raw.recommendedDish || cand?.displayName || dbMatch?.name || raw.foodCode || ''
+      ),
       category: cand?.category || dbMatch?.category || '',
       emoji: cand?.emoji || dbMatch?.emoji || '🍲',
       iconType: cand?.iconType || dbMatch?.iconType || 'salad',

@@ -92,9 +92,9 @@ describe('U4: Chatbot Typography Readability & Scrollable Workout Quick-Reply Ch
     expect(screen.queryByText(/Clinical RAG/i)).toBeNull();
   });
 
-  test('strips Markdown syntax into plain text and hides modelSource in assistant bubbles', async () => {
+  test('strips Markdown syntax and emoji icons into plain text and hides modelSource in assistant bubbles', async () => {
     const cleaned = formatAssistantPlainText(
-      '### Gợi ý tối\n- **Ức Gà Nướng / Luộc** (150g | **248 kcal**) và *Súp Lơ Xanh*.\n- Tổng khoảng `428 kcal`.'
+      '### 🥗 Gợi ý tối ✨\n- 🔥 **Ức Gà Nướng / Luộc** (150g | **248 kcal**) và *Súp Lơ Xanh* 🥦.\n- 💧 Tổng khoảng `428 kcal` ✅.'
     );
     expect(cleaned).toBe(
       'Gợi ý tối\n• Ức Gà Nướng / Luộc (150g | 248 kcal) và Súp Lơ Xanh.\n• Tổng khoảng 428 kcal.'
@@ -102,6 +102,9 @@ describe('U4: Chatbot Typography Readability & Scrollable Workout Quick-Reply Ch
     expect(cleaned).not.toContain('**');
     expect(cleaned).not.toContain('###');
     expect(cleaned).not.toContain('`');
+    expect(cleaned).not.toContain('🔥');
+    expect(cleaned).not.toContain('🥗');
+    expect(cleaned).not.toContain('✅');
 
     await AsyncStorage.setItem(AUTH_TOKEN_STORAGE_KEY, 'jwt-u4-plain');
     await AsyncStorage.setItem(

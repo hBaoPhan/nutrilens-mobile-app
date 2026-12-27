@@ -77,4 +77,29 @@ describe('U1: Flyway V6 Food Calibration & MealRecommendationResponseDTO Alignme
       'Phở bò cung cấp cân bằng đạm'
     );
   });
+
+  test('strips Markdown formatting from RecommendationCard advice and dish titles', async () => {
+    await render(
+      <RecommendationCard
+        recommendation={{
+          currentMealType: 'DINNER',
+          recommendedDish: '**Ức Gà Luộc**',
+          foodCode: 'CHICKEN_BREAST',
+          remainingTodayKcal: 600,
+          aiAdvice:
+            'Bạn nên dùng **Ức Gà Luộc** (**248 kcal**) kết hợp:\n- *Súp Lơ Xanh* (`51 kcal`) 🥦',
+        }}
+      />
+    );
+
+    const titleText = screen.getByTestId('recommendation-dish-title').props.children;
+    const rationaleText = screen.getByTestId('recommendation-rationale').props.children;
+    expect(titleText).toBe('Ức Gà Luộc');
+    expect(rationaleText).toBe(
+      'Bạn nên dùng Ức Gà Luộc (248 kcal) kết hợp:\n• Súp Lơ Xanh (51 kcal)'
+    );
+    expect(rationaleText).not.toContain('**');
+    expect(rationaleText).not.toContain('`');
+    expect(rationaleText).not.toContain('🥦');
+  });
 });
