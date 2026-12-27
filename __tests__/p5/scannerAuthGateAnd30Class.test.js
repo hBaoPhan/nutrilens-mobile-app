@@ -5,6 +5,8 @@ import App from '../../App';
 import { normalizeSegmentationResponse, visionService } from '../../src/services/visionService';
 import { nutritionService } from '../../src/services/nutritionService';
 import { ScannerScreen } from '../../src/screens/ScannerScreen';
+import { appStyles } from '../../src/styles/app.styles';
+import { scannerStyles } from '../../src/styles/scanner.styles';
 import { AuthProvider } from '../../src/context/AuthContext';
 import { NutritionProvider } from '../../src/context/NutritionContext';
 import { ScanResultSheet } from '../../src/components/scanner/ScanResultSheet';
@@ -142,5 +144,21 @@ describe('P5: Scanner Auth Gate & 30-Class Vision / Allergy Integration', () => 
 
     segmentSpy.mockRestore();
     analyzeSpy.mockRestore();
+  });
+
+  test('scanner host and HUD overlay define explicit absolute fill coordinates (RN 0.88 safe)', () => {
+    for (const styleObj of [
+      appStyles.scannerFullScreenHost,
+      scannerStyles.overlayContainer,
+      scannerStyles.flashOverlay,
+    ]) {
+      expect(styleObj).toMatchObject({
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+      });
+    }
   });
 });
