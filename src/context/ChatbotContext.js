@@ -34,6 +34,7 @@ export function ChatbotProvider({ children }) {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_CHAT_MESSAGES);
   const [hasSummary, setHasSummary] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [isSyncingHistory, setIsSyncingHistory] = useState(false);
 
   const hasSyncedRef = useRef(false);
@@ -123,13 +124,51 @@ export function ChatbotProvider({ children }) {
       await chatbotService.saveLocalCache(userKey, activeConvId, nextList);
 
       setIsLoading(true);
+      setIsStreaming(false);
+      const streamMsgId = `a_${Date.now()}`;
+      const startTime = formatTimeHHMM();
+      let hasAppendedStreamBubble = false;
+
+      const updateStreamBubble = (accumulatedText) => {
+        setIsStreaming(true);
+        setMessages((prev) => {
+          if (!hasAppendedStreamBubble) {
+            hasAppendedStreamBubble = true;
+            return [
+              ...prev,
+              {
+                id: streamMsgId,
+                role: 'assistant',
+                text: accumulatedText,
+                time: startTime,
+              },
+            ].slice(-MAX_CACHED_CHAT_MESSAGES);
+          }
+          return prev.map((m) =>
+            m.id === streamMsgId ? { ...m, text: accumulatedText } : m
+          );
+        });
+      };
+
       try {
-        const res = await chatbotService.sendMessage(cleanQuery, activeConvId);
+        const res = await chatbotService.sendMessageStream(cleanQuery, activeConvId, {
+          onMeta: (meta) => {
+            if (meta?.conversationId) {
+              setConversationId(meta.conversationId);
+            }
+          },
+          onDelta: (_delta, accumulated) => {
+            updateStreamBubble(accumulated);
+          },
+          onReplace: (replacedText) => {
+            updateStreamBubble(replacedText);
+          },
+        });
         const assistantMsg = {
-          id: `a_${Date.now()}`,
+          id: streamMsgId,
           role: 'assistant',
           text: res.reply,
-          time: res.time,
+          time: res.time || startTime,
           modelSource: res.modelSource,
         };
         const updatedConvId = res.conversationId || activeConvId;
@@ -148,6 +187,7 @@ export function ChatbotProvider({ children }) {
         const withErr = [...nextList, fallbackMsg].slice(-MAX_CACHED_CHAT_MESSAGES);
         setMessages(withErr);
       } finally {
+        setIsStreaming(false);
         setIsLoading(false);
       }
     },
@@ -188,6 +228,7 @@ export function ChatbotProvider({ children }) {
         loadOlderMessages,
         hasSummary,
         isLoading,
+        isStreaming,
         isSyncingHistory,
         sendQuery,
         resetConversation,

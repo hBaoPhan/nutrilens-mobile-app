@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
   // AI Service (proxied via unified API Gateway)
   VISION_SEGMENT: '/api/v1/vision/segment',
   CHATBOT_CHAT: '/api/v1/chatbot/chat',
+  CHATBOT_CHAT_STREAM: '/api/v1/chatbot/chat/stream',
   CHATBOT_HISTORY: '/api/v1/chatbot/history',
 };
 
