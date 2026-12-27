@@ -12,6 +12,8 @@ export const DEFAULT_GATEWAY_PORT = 8080;
 
 const STALE_LOCAL_HOSTS = new Set([
   '192.168.1.100',
+  '192.168.1.81',
+  'http://192.168.1.81:8080',
   '192.168.1.6',
   '192.168.1.147',
   '172.20.10.6',
