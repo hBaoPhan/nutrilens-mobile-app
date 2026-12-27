@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
+import { AuthScreen } from '../components/auth/AuthScreen';
 import {
   HEALTH_CONDITIONS,
   FOOD_ALLERGIES,
@@ -61,23 +62,12 @@ export function ProfileScreen({ onOpenWizard }) {
   const {
     user,
     isAuthenticated,
-    login,
-    register,
     updateProfile,
     updateAccountInfo,
     changePassword,
     logout,
   } = useAuth();
   const { allMealLogs } = useNutrition();
-
-  const [authTab, setAuthTab] = useState('LOGIN');
-  const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-
-  const [regUsername, setRegUsername] = useState('');
-  const [regPassword, setRegPassword] = useState('');
-  const [regFullName, setRegFullName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
 
   const [weightKg, setWeightKg] = useState(String(user.weightKg || 65));
   const [heightCm, setHeightCm] = useState(String(user.heightCm || 170));
@@ -157,56 +147,6 @@ export function ProfileScreen({ onOpenWizard }) {
     return found ? found.label : 'Duy trì';
   }, [fitnessGoal]);
 
-  const handleLogin = async () => {
-    setFormError('');
-    if (!loginUsername.trim() || !loginPassword) {
-      setFormError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await login(loginUsername, loginPassword);
-      setLoginPassword('');
-      Alert.alert('Thành công', 'Đăng nhập thành công!');
-    } catch (err) {
-      setFormError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRegister = async () => {
-    setFormError('');
-    if (regUsername.trim().length < 3 || regPassword.length < 6) {
-      setFormError(
-        'Tên đăng nhập tối thiểu 3 ký tự và mật khẩu tối thiểu 6 ký tự.'
-      );
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await register({
-        username: regUsername,
-        password: regPassword,
-        fullName: regFullName || regUsername,
-        email: regEmail,
-        weightKg,
-      });
-      setRegPassword('');
-      if (onOpenWizard) {
-        onOpenWizard();
-      } else {
-        Alert.alert('Thành công', 'Tạo tài khoản thành công!');
-      }
-    } catch (err) {
-      setFormError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleUpdateProfile = async () => {
     setFormError('');
     setLoading(true);
@@ -281,6 +221,10 @@ export function ProfileScreen({ onOpenWizard }) {
     borderColor: colors.border,
   };
 
+  if (!isAuthenticated) {
+    return <AuthScreen onOpenWizard={onOpenWizard} />;
+  }
+
   return (
     <SafeAreaView
       style={[commonStyles.safeArea, { backgroundColor: colors.background }]}
@@ -292,299 +236,6 @@ export function ProfileScreen({ onOpenWizard }) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {!isAuthenticated ? (
-          <View>
-            <View
-              style={[
-                profileStyles.profileHeaderCard,
-                profileStyles.profileHeaderGuest,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <View
-                style={[
-                  profileStyles.avatarContainer,
-                  { backgroundColor: colors.surfaceInverse, marginBottom: 10 },
-                ]}
-              >
-                <Ionicons name="person" size={28} color={colors.textInverse} />
-              </View>
-              <Text style={[profileStyles.profileName, { color: colors.text }]}>
-                Tài Khoản NutriLens
-              </Text>
-              <Text
-                style={[
-                  profileStyles.profileEmail,
-                  { color: colors.textMuted, textAlign: 'center' },
-                ]}
-              >
-                Đăng nhập để lưu nhật ký dinh dưỡng, chuỗi ngày hoạt động và tư vấn cá nhân hóa
-              </Text>
-            </View>
-
-            <View
-              style={[
-                profileStyles.authSwitcher,
-                { backgroundColor: colors.cardMuted },
-              ]}
-            >
-              <TouchableOpacity
-                testID="tab-login"
-                style={[
-                  profileStyles.authTab,
-                  authTab === 'LOGIN' && {
-                    backgroundColor: colors.surfaceInverse,
-                  },
-                ]}
-                onPress={() => {
-                  setFormError('');
-                  setAuthTab('LOGIN');
-                }}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    profileStyles.authTabText,
-                    {
-                      color:
-                        authTab === 'LOGIN'
-                          ? colors.textInverse
-                          : colors.textMuted,
-                    },
-                  ]}
-                >
-                  Đăng Nhập
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                testID="tab-register"
-                style={[
-                  profileStyles.authTab,
-                  authTab === 'REGISTER' && {
-                    backgroundColor: colors.surfaceInverse,
-                  },
-                ]}
-                onPress={() => {
-                  setFormError('');
-                  setAuthTab('REGISTER');
-                }}
-                activeOpacity={0.7}
-              >
-                <Text
-                  style={[
-                    profileStyles.authTabText,
-                    {
-                      color:
-                        authTab === 'REGISTER'
-                          ? colors.textInverse
-                          : colors.textMuted,
-                    },
-                  ]}
-                >
-                  Đăng Ký
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {formError ? (
-              <View
-                testID="profile-error-banner"
-                style={[
-                  profileStyles.errorBanner,
-                  { backgroundColor: colors.dangerLight },
-                ]}
-              >
-                <Text
-                  style={[
-                    profileStyles.errorBannerText,
-                    { color: colors.danger },
-                  ]}
-                >
-                  {formError}
-                </Text>
-              </View>
-            ) : null}
-
-            {authTab === 'LOGIN' ? (
-              <View
-                style={[
-                  profileStyles.formCard,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[profileStyles.formTitle, { color: colors.text }]}>
-                  Đăng Nhập Tài Khoản
-                </Text>
-
-                <View style={commonStyles.inputGroup}>
-                  <Text
-                    style={[
-                      commonStyles.inputLabel,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Tên đăng nhập
-                  </Text>
-                  <TextInput
-                    testID="input-login-username"
-                    style={[commonStyles.input, inputThemeStyle]}
-                    placeholder="Nhập tên đăng nhập"
-                    placeholderTextColor={colors.textLight}
-                    value={loginUsername}
-                    onChangeText={setLoginUsername}
-                    autoCapitalize="none"
-                  />
-                </View>
-
-                <View style={commonStyles.inputGroup}>
-                  <Text
-                    style={[
-                      commonStyles.inputLabel,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Mật khẩu
-                  </Text>
-                  <TextInput
-                    testID="input-login-password"
-                    style={[commonStyles.input, inputThemeStyle]}
-                    placeholder="••••••••"
-                    placeholderTextColor={colors.textLight}
-                    value={loginPassword}
-                    onChangeText={setLoginPassword}
-                    secureTextEntry
-                  />
-                </View>
-
-                <TouchableOpacity
-                  testID="btn-submit-login"
-                  style={[
-                    profileStyles.saveBtn,
-                    { backgroundColor: colors.primary },
-                  ]}
-                  onPress={handleLogin}
-                  activeOpacity={0.8}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={profileStyles.saveBtnText}>Đăng Nhập</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View
-                style={[
-                  profileStyles.formCard,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[profileStyles.formTitle, { color: colors.text }]}>
-                  Đăng Ký Tài Khoản Mới
-                </Text>
-
-                <View style={commonStyles.inputGroup}>
-                  <Text
-                    style={[
-                      commonStyles.inputLabel,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Tên đăng nhập
-                  </Text>
-                  <TextInput
-                    testID="input-reg-username"
-                    style={[commonStyles.input, inputThemeStyle]}
-                    placeholder="VD: nguyen_van_a"
-                    placeholderTextColor={colors.textLight}
-                    value={regUsername}
-                    onChangeText={setRegUsername}
-                    autoCapitalize="none"
-                  />
-                </View>
-
-                <View style={commonStyles.inputGroup}>
-                  <Text
-                    style={[
-                      commonStyles.inputLabel,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Mật khẩu
-                  </Text>
-                  <TextInput
-                    testID="input-reg-password"
-                    style={[commonStyles.input, inputThemeStyle]}
-                    placeholder="Tối thiểu 6 ký tự"
-                    placeholderTextColor={colors.textLight}
-                    value={regPassword}
-                    onChangeText={setRegPassword}
-                    secureTextEntry
-                  />
-                </View>
-
-                <View style={commonStyles.inputGroup}>
-                  <Text
-                    style={[
-                      commonStyles.inputLabel,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Họ và tên
-                  </Text>
-                  <TextInput
-                    testID="input-reg-fullname"
-                    style={[commonStyles.input, inputThemeStyle]}
-                    placeholder="VD: Nguyễn Văn A"
-                    placeholderTextColor={colors.textLight}
-                    value={regFullName}
-                    onChangeText={setRegFullName}
-                  />
-                </View>
-
-                <View style={commonStyles.inputGroup}>
-                  <Text
-                    style={[
-                      commonStyles.inputLabel,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Email
-                  </Text>
-                  <TextInput
-                    testID="input-reg-email"
-                    style={[commonStyles.input, inputThemeStyle]}
-                    placeholder="VD: a.nguyen@nutrilen.app"
-                    placeholderTextColor={colors.textLight}
-                    value={regEmail}
-                    onChangeText={setRegEmail}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                  />
-                </View>
-
-                <TouchableOpacity
-                  testID="btn-submit-register"
-                  style={[
-                    profileStyles.saveBtn,
-                    { backgroundColor: colors.primary },
-                  ]}
-                  onPress={handleRegister}
-                  activeOpacity={0.8}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
-                  ) : (
-                    <Text style={profileStyles.saveBtnText}>Tạo Tài Khoản</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        ) : (
           <View>
             {/* 1. Compact Profile Identity Card + Account Actions */}
             <View
@@ -684,32 +335,34 @@ export function ProfileScreen({ onOpenWizard }) {
                   </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  testID="btn-open-change-password"
-                  style={[
-                    profileStyles.accountActionBtn,
-                    {
-                      backgroundColor: colors.cardMuted,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={() => setPasswordModalVisible(true)}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={16}
-                    color={colors.text}
-                  />
-                  <Text
+                {user.authProvider !== 'GOOGLE' && (
+                  <TouchableOpacity
+                    testID="btn-open-change-password"
                     style={[
-                      profileStyles.accountActionText,
-                      { color: colors.text },
+                      profileStyles.accountActionBtn,
+                      {
+                        backgroundColor: colors.cardMuted,
+                        borderColor: colors.border,
+                      },
                     ]}
+                    onPress={() => setPasswordModalVisible(true)}
+                    activeOpacity={0.8}
                   >
-                    Đổi Mật Khẩu
-                  </Text>
-                </TouchableOpacity>
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={16}
+                      color={colors.text}
+                    />
+                    <Text
+                      style={[
+                        profileStyles.accountActionText,
+                        { color: colors.text },
+                      ]}
+                    >
+                      Đổi Mật Khẩu
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
 
@@ -1641,7 +1294,6 @@ export function ProfileScreen({ onOpenWizard }) {
               </TouchableOpacity>
             </View>
           </View>
-        )}
       </ScrollView>
 
       {/* Account Info Edit Modal */}

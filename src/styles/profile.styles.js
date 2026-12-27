@@ -523,4 +523,89 @@ export const profileStyles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
   },
+
+  // Google OAuth Sign-In Divider & Button
+  socialDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: SPACING.md,
+  },
+  socialDividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  socialDividerText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 46,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    paddingVertical: 11,
+    paddingHorizontal: SPACING.md,
+  },
+  googleIconBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  googleIconGlyph: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#EA4335',
+  },
+  googleBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
+  // Email OTP Verification Step (Brevo)
+  otpBanner: {
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    gap: 4,
+  },
+  otpBannerTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  otpBannerSubtitle: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  otpInput: {
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: 8,
+    ...TYPOGRAPHY.tabularNums,
+  },
+  otpActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: SPACING.md,
+    gap: 10,
+  },
+  otpLinkBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
+  otpLinkText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
 });

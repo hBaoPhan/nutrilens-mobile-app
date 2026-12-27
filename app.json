@@ -2,6 +2,7 @@
   "expo": {
     "name": "NutriLens",
     "slug": "nutrilens",
+    "scheme": "nutrilens",
     "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +14,8 @@
         {
           "cameraPermission": "NutriLens cần quyền truy cập Camera và ARKit để quét món ăn 3D và đo thể tích dinh dưỡng."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "ios": {
       "supportsTablet": true,

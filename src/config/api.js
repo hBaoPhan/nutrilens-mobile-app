@@ -26,6 +26,9 @@ export const API_ENDPOINTS = {
   // Auth Service (via API Gateway)
   AUTH_LOGIN: '/api/v1/auth/login',
   AUTH_REGISTER: '/api/v1/auth/register',
+  AUTH_REGISTER_REQUEST_OTP: '/api/v1/auth/register/request-otp',
+  AUTH_REGISTER_VERIFY_OTP: '/api/v1/auth/register/verify-otp',
+  AUTH_GOOGLE: '/api/v1/auth/google',
   AUTH_REFRESH: '/api/v1/auth/refresh',
   AUTH_LOGOUT: '/api/v1/auth/logout',
   AUTH_PROFILE: '/api/v1/auth/profile',
