@@ -94,26 +94,60 @@ export function normalizeSegmentationResponse(raw) {
   };
 }
 
+export function normalizeUploadFileUri(rawUri) {
+  const uri = String(rawUri || '').trim();
+  if (!uri) return '';
+  if (uri.startsWith('/')) {
+    return `file://${uri}`;
+  }
+  return uri;
+}
+
+export function resolveUploadFileMeta(rawUri, fallbackName = 'capture.jpg', fallbackMime = 'image/jpeg') {
+  const cleanUri = normalizeUploadFileUri(rawUri);
+  const pathOnly = cleanUri.split(/[?#]/)[0];
+  const rawName = pathOnly.split('/').pop() || fallbackName;
+  const extMatch = /\.([a-zA-Z0-9]+)$/.exec(rawName);
+  const ext = extMatch ? extMatch[1].toLowerCase() : '';
+
+  if (ext === 'png') {
+    return { uri: cleanUri, name: rawName, type: 'image/png' };
+  }
+  if (ext === 'webp') {
+    return { uri: cleanUri, name: rawName, type: 'image/webp' };
+  }
+  if (ext === 'jpg' || ext === 'jpeg') {
+    return { uri: cleanUri, name: rawName, type: 'image/jpeg' };
+  }
+
+  const safeName = rawName.includes('.') ? `${rawName.replace(/\.[^.]+$/, '')}.jpg` : fallbackName;
+  return { uri: cleanUri, name: safeName, type: fallbackMime };
+}
+
 export const visionService = {
   async segmentImage(imageUri, arCapture = null, options = {}) {
+    const normalizedUri = normalizeUploadFileUri(imageUri);
+    if (!normalizedUri || normalizedUri === 'file://simulated_capture.jpg') {
+      console.warn(
+        '[NutriLens] Camera hardware image unavailable (simulated capture) — skipping remote upload'
+      );
+      return this.generateSimulatedDetection();
+    }
+
     try {
       const formData = new FormData();
-      const filename = String(imageUri || 'capture.jpg').split('/').pop() || 'capture.jpg';
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1].toLowerCase()}` : 'image/jpeg';
-
-      formData.append('image', {
-        uri: imageUri,
-        name: filename,
-        type: type === 'image/jpg' ? 'image/jpeg' : type,
-      });
+      const imagePart = resolveUploadFileMeta(normalizedUri, 'capture.jpg', 'image/jpeg');
+      formData.append('image', imagePart);
 
       if (arCapture && arCapture.depthMapUri) {
-        formData.append('depth_map', {
-          uri: arCapture.depthMapUri,
-          name: 'depth_map.png',
-          type: 'image/png',
-        });
+        const depthUri = normalizeUploadFileUri(arCapture.depthMapUri);
+        if (depthUri) {
+          formData.append('depth_map', {
+            uri: depthUri,
+            name: 'depth_map.png',
+            type: 'image/png',
+          });
+        }
       }
 
       if (arCapture && arCapture.arMetadata) {
@@ -143,6 +177,9 @@ export const visionService = {
           auth: true,
           useAiBase: true,
           timeoutMs: arCapture || options?.forceGemini ? 35000 : 25000,
+          ...(typeof options?.retryAttempts === 'number'
+            ? { retryAttempts: options.retryAttempts, retryDelayMs: options.retryDelayMs ?? 0 }
+            : {}),
         }
       );
 
@@ -151,7 +188,10 @@ export const visionService = {
         return normalized;
       }
     } catch (e) {
-      console.warn('[NutriLens] AI Vision service unreachable, using offline fallback:', e?.message);
+      const causeDetail = e?.data ? ` | cause: ${String(e.data)}` : '';
+      console.warn(
+        `[NutriLens] AI Vision service unreachable, using offline fallback: ${e?.message}${causeDetail}`
+      );
     }
 
     return this.generateSimulatedDetection();

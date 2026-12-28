@@ -74,6 +74,21 @@ function stripTrailingSlashes(value) {
   return String(value || '').trim().replace(/\/+$/, '');
 }
 
+function extractHostname(rawHost) {
+  const cleaned = stripTrailingSlashes(rawHost).toLowerCase();
+  if (!cleaned) return '';
+  const withoutScheme = cleaned.replace(/^https?:\/\//, '');
+  const hostPort = withoutScheme.split('/')[0];
+  return hostPort.split(':')[0];
+}
+
+function isStaleLocalHost(rawHost) {
+  const cleaned = stripTrailingSlashes(rawHost).toLowerCase();
+  if (!cleaned) return false;
+  const hostname = extractHostname(cleaned);
+  return STALE_LOCAL_HOSTS.has(cleaned) || STALE_LOCAL_HOSTS.has(hostname);
+}
+
 function isCloudDomain(host) {
   const lower = host.toLowerCase();
   return CLOUD_DOMAIN_HINTS.some((suffix) => lower.includes(suffix));
@@ -117,11 +132,11 @@ export class ApiConfig {
       ]);
 
       const cleanedStoredIp = stripTrailingSlashes(ip);
-      if (cleanedStoredIp && !STALE_LOCAL_HOSTS.has(cleanedStoredIp.toLowerCase())) {
+      if (cleanedStoredIp && !isStaleLocalHost(cleanedStoredIp)) {
         this.serverIp = cleanedStoredIp;
       } else {
         this.serverIp = PRODUCTION_API_URL;
-        if (cleanedStoredIp && STALE_LOCAL_HOSTS.has(cleanedStoredIp.toLowerCase())) {
+        if (cleanedStoredIp && isStaleLocalHost(cleanedStoredIp)) {
           await AsyncStorage.setItem(STORAGE_KEYS.SERVER_IP, PRODUCTION_API_URL);
         }
       }
@@ -134,7 +149,13 @@ export class ApiConfig {
       }
 
       if (aiUrl !== null) {
-        this.aiCustomUrl = stripTrailingSlashes(aiUrl);
+        const cleanedAiUrl = stripTrailingSlashes(aiUrl);
+        if (cleanedAiUrl && isStaleLocalHost(cleanedAiUrl)) {
+          this.aiCustomUrl = '';
+          await AsyncStorage.removeItem(STORAGE_KEYS.AI_CUSTOM_URL);
+        } else {
+          this.aiCustomUrl = cleanedAiUrl;
+        }
       }
     } catch (e) {
       console.warn('[NutriLens] Failed to load API config:', e?.message || e);

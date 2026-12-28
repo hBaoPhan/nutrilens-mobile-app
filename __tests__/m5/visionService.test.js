@@ -1,8 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   visionService,
   normalizeSegmentationResponse,
+  normalizeUploadFileUri,
+  resolveUploadFileMeta,
 } from '../../src/services/visionService';
-import { ApiConfig } from '../../src/config/api';
+import { ApiConfig, PRODUCTION_API_URL, STORAGE_KEYS } from '../../src/config/api';
 
 describe('Module 5: visionService (YOLOv8-seg Gateway Upload & Normalization)', () => {
   const originalFetch = global.fetch;
@@ -57,5 +60,51 @@ describe('Module 5: visionService (YOLOv8-seg Gateway Upload & Normalization)', 
     expect(result.status).toBe('SUCCESS');
     expect(result.isSimulatedFallback).toBe(true);
     expect(result.items.length).toBeGreaterThan(0);
+  });
+
+  test('normalizes bare paths, strips query strings, and guards simulated_capture URI without network call', async () => {
+    expect(normalizeUploadFileUri('/var/mobile/tmp/photo.jpg')).toBe('file:///var/mobile/tmp/photo.jpg');
+    expect(resolveUploadFileMeta('/tmp/dish.heic?v=1')).toEqual({
+      uri: 'file:///tmp/dish.heic?v=1',
+      name: 'dish.jpg',
+      type: 'image/jpeg',
+    });
+
+    const sim = await visionService.segmentImage('file://simulated_capture.jpg');
+    expect(sim.isSimulatedFallback).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test('retries transient FormData network failure once and succeeds on retry', async () => {
+    global.fetch
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            status: 'SUCCESS',
+            items: [{ foodCode: 'PHO_BO', confidence: 0.91 }],
+          }),
+      });
+
+    const result = await visionService.segmentImage('file://dish.jpg', null, {
+      retryAttempts: 1,
+      retryDelayMs: 0,
+    });
+    expect(result.isSimulatedFallback).toBe(false);
+    expect(result.items[0].foodCode).toBe('PHO_BO');
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('auto-clears stale LAN AI_CUSTOM_URL on loadConfig so Vision routes via production API Gateway', async () => {
+    AsyncStorage.__resetMockStorage();
+    await AsyncStorage.setItem(STORAGE_KEYS.SERVER_IP, 'http://192.168.1.81:8080');
+    await AsyncStorage.setItem(STORAGE_KEYS.AI_CUSTOM_URL, 'http://192.168.1.81:8000');
+
+    const loaded = await ApiConfig.loadConfig();
+    expect(loaded.serverIp).toBe(PRODUCTION_API_URL);
+    expect(loaded.aiCustomUrl).toBe('');
+    expect(ApiConfig.getAiServiceUrl()).toBe(PRODUCTION_API_URL);
   });
 });
