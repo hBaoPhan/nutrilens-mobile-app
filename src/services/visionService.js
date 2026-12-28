@@ -47,6 +47,14 @@ export function normalizeSegmentationResponse(raw) {
         inlineNutrition,
         allergenTags: Array.isArray(item.allergenTags) ? item.allergenTags : [],
         conditionRisks: Array.isArray(item.conditionRisks) ? item.conditionRisks : [],
+        allergenPresence:
+          item.allergenPresence && typeof item.allergenPresence === 'object'
+            ? item.allergenPresence
+            : null,
+        visualAllergenNotes:
+          typeof item.visualAllergenNotes === 'string' && item.visualAllergenNotes.trim()
+            ? item.visualAllergenNotes.trim()
+            : null,
         estimatedVolumeCm3:
           typeof item.estimatedVolumeCm3 === 'number' && item.estimatedVolumeCm3 > 0
             ? Math.round(item.estimatedVolumeCm3 * 10) / 10
@@ -236,6 +244,10 @@ export const visionService = {
             ? arCapture.arMetadata
             : JSON.stringify(arCapture.arMetadata);
         formData.append('ar_metadata', serializedMetadata);
+      }
+
+      if (options && typeof options.userAllergies === 'string' && options.userAllergies.trim()) {
+        formData.append('user_allergies', options.userAllergies.trim());
       }
 
       const queryParams = [];

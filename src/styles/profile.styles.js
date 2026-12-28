@@ -608,4 +608,35 @@ export const profileStyles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  allergySeveritySection: {
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.sm,
+    borderTopWidth: 1,
+    gap: 8,
+  },
+  allergySeverityHint: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  allergySeverityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  allergySeverityName: {
+    fontSize: 13,
+    fontWeight: '700',
+    flex: 1,
+  },
+  allergySeverityToggle: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  allergySeverityToggleText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
 });

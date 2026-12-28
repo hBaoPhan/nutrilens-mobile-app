@@ -1,5 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { evaluateClinicalFoodWarnings } from '../../utils/clinicalHealth';
@@ -53,12 +60,14 @@ export function ScanResultSheet({
   isDeepRescanning = false,
   healthConditions = '',
   allergies = '',
+  todaySummary = null,
   onSaveMeal,
   onCancel,
   isSaving = false,
 }) {
   const { colors } = useTheme();
   const [portion, setPortion] = useState(1.0);
+  const [removedAllergenKeys, setRemovedAllergenKeys] = useState([]);
   const [selectedMealType, setSelectedMealType] = useState(() => {
     const hour = new Date().getHours();
     if (hour < 10) return 'BREAKFAST';
@@ -73,15 +82,39 @@ export function ScanResultSheet({
     [analysisResult]
   );
 
+  const toggleRemovedAllergen = (alertKey) => {
+    setRemovedAllergenKeys((prev) =>
+      prev.includes(alertKey)
+        ? prev.filter((k) => k !== alertKey)
+        : [...prev, alertKey]
+    );
+  };
+
   const clinicalAlerts = useMemo(() => {
     const codes = components.map((c) => c.foodCode).filter(Boolean);
     return evaluateClinicalFoodWarnings(
       codes,
       healthConditions,
       allergies,
-      aiClinicalSignals
+      aiClinicalSignals,
+      {
+        serverEvaluation: analysisResult?.clinicalEvaluation || null,
+        components,
+        portion,
+        removedAllergenKeys,
+        todaySummary,
+      }
     );
-  }, [components, healthConditions, allergies, aiClinicalSignals]);
+  }, [
+    components,
+    healthConditions,
+    allergies,
+    aiClinicalSignals,
+    analysisResult,
+    portion,
+    removedAllergenKeys,
+    todaySummary,
+  ]);
 
   if (!analysisResult) return null;
 
@@ -114,7 +147,7 @@ export function ScanResultSheet({
   const isGeminiVision =
     recognitionEngine === 'GEMINI_VISION_FALLBACK' || hasExternalDish;
 
-  const handleSave = () => {
+  const commitSaveMeal = () => {
     const mealPayload = {
       mealType: selectedMealType,
       loggedAt: new Date().toISOString(),
@@ -152,6 +185,30 @@ export function ScanResultSheet({
     };
 
     onSaveMeal(mealPayload);
+  };
+
+  const handleSave = () => {
+    if (clinicalAlerts.requiresSafetyConfirmation) {
+      const criticalLines = (clinicalAlerts.alerts || [])
+        .filter((a) => a.category === 'ALLERGY' && !a.dismissedByRemoval)
+        .map((a) => `• ${a.message || a.title}`)
+        .join('\n');
+
+      Alert.alert(
+        'Xác nhận an toàn dị ứng',
+        `Bữa ăn này có cảnh báo dị ứng mức nặng trong hồ sơ của bạn:\n\n${criticalLines}\n\nBạn có chắc chắn muốn lưu bữa ăn này vào nhật ký không?`,
+        [
+          { text: 'Hủy — Không ăn món này', style: 'cancel' },
+          {
+            text: 'Tôi đã kiểm tra, vẫn lưu',
+            style: 'destructive',
+            onPress: commitSaveMeal,
+          },
+        ]
+      );
+      return;
+    }
+    commitSaveMeal();
   };
 
   return (
@@ -225,7 +282,7 @@ export function ScanResultSheet({
         nestedScrollEnabled
       >
         {/* Clinical Allergy / Condition Warning Banner */}
-        {clinicalAlerts.warnings.length > 0 && (
+        {(clinicalAlerts.alerts?.length > 0 || clinicalAlerts.warnings.length > 0) && (
           <View
             testID="scan-clinical-warning-banner"
             style={[
@@ -233,7 +290,7 @@ export function ScanResultSheet({
               clinicalAlerts.hasCriticalAllergy && scannerStyles.warningBoxCritical,
             ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+            <View style={scannerStyles.warningHeaderRow}>
               <Ionicons
                 name={clinicalAlerts.hasCriticalAllergy ? 'alert-circle' : 'warning'}
                 size={15}
@@ -242,7 +299,6 @@ export function ScanResultSheet({
               <Text
                 style={[
                   scannerStyles.warningTitle,
-                  { marginBottom: 0 },
                   clinicalAlerts.hasCriticalAllergy && scannerStyles.warningTitleCritical,
                 ]}
               >
@@ -251,11 +307,93 @@ export function ScanResultSheet({
                   : 'LƯU Ý LÂM SÀNG THEO HỒ SƠ SỨC KHỎE'}
               </Text>
             </View>
-            {clinicalAlerts.warnings.map((w, idx) => (
-              <Text key={idx} style={scannerStyles.warningLine}>
-                • {w}
-              </Text>
-            ))}
+            {(clinicalAlerts.alerts || []).map((alert, idx) => {
+              const presenceLabel = alert.dismissedByRemoval
+                ? 'Đã bỏ thành phần'
+                : alert.presenceType === 'HIDDEN_SAUCE'
+                  ? 'Dị ứng ẩn'
+                  : alert.presenceType === 'MAY_CONTAIN'
+                    ? 'Có thể chứa'
+                    : alert.category === 'ALLERGY'
+                      ? 'Thành phần chính'
+                      : alert.severity === 'HIGH'
+                        ? 'Vượt ngưỡng'
+                        : 'Lưu ý';
+              const alertKey = alert.alertKey || `${alert.triggerFoodCode || 'MEAL'}|${alert.code}`;
+
+              return (
+                <View
+                  key={`${alertKey}-${idx}`}
+                  style={[
+                    scannerStyles.warningAlertCard,
+                    alert.severity === 'CRITICAL' && scannerStyles.warningAlertCardCritical,
+                    alert.dismissedByRemoval && scannerStyles.warningAlertCardDismissed,
+                  ]}
+                >
+                  <View style={scannerStyles.warningAlertHeader}>
+                    <Text style={scannerStyles.warningAlertTitle}>
+                      {alert.title || alert.code}
+                    </Text>
+                    <View
+                      style={[
+                        scannerStyles.warningPresenceChip,
+                        alert.presenceType === 'HIDDEN_SAUCE' &&
+                          scannerStyles.warningPresenceChipHidden,
+                        alert.presenceType === 'MAY_CONTAIN' &&
+                          scannerStyles.warningPresenceChipMay,
+                        alert.dismissedByRemoval && scannerStyles.warningPresenceChipDone,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          scannerStyles.warningPresenceText,
+                          alert.presenceType === 'MAY_CONTAIN' &&
+                            scannerStyles.warningPresenceTextMay,
+                          alert.dismissedByRemoval && scannerStyles.warningPresenceTextDone,
+                        ]}
+                      >
+                        {presenceLabel}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={scannerStyles.warningLine}>
+                    {alert.message}
+                  </Text>
+
+                  {alert.metricSummary ? (
+                    <Text style={scannerStyles.warningMetricText}>
+                      {alert.metricSummary}
+                    </Text>
+                  ) : null}
+
+                  {alert.category === 'ALLERGY' && alert.removable ? (
+                    <TouchableOpacity
+                      testID={`btn-toggle-removed-${alert.triggerFoodCode || 'MEAL'}-${alert.code}`}
+                      style={[
+                        scannerStyles.warningRemoveToggleBtn,
+                        alert.dismissedByRemoval &&
+                          scannerStyles.warningRemoveToggleBtnActive,
+                      ]}
+                      onPress={() => toggleRemovedAllergen(alertKey)}
+                      activeOpacity={0.75}
+                    >
+                      <Text
+                        style={[
+                          scannerStyles.warningRemoveToggleText,
+                          alert.dismissedByRemoval &&
+                            scannerStyles.warningRemoveToggleTextActive,
+                        ]}
+                      >
+                        {alert.dismissedByRemoval
+                          ? '✓ Đã xác nhận bỏ thành phần gây dị ứng'
+                          : 'Tôi đã bỏ thành phần này'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
         )}
 
@@ -476,7 +614,11 @@ export function ScanResultSheet({
           testID="scan-btn-save"
           style={[
             scannerStyles.sheetSaveBtn,
-            { backgroundColor: colors.success },
+            {
+              backgroundColor: clinicalAlerts.requiresSafetyConfirmation
+                ? colors.danger
+                : colors.success,
+            },
           ]}
           onPress={handleSave}
           activeOpacity={0.8}
@@ -485,7 +627,11 @@ export function ScanResultSheet({
           {isSaving ? (
             <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
-            <Text style={scannerStyles.sheetSaveBtnText}>✓ Lưu Vào Nhật Ký</Text>
+            <Text style={scannerStyles.sheetSaveBtnText}>
+              {clinicalAlerts.requiresSafetyConfirmation
+                ? 'Xác Nhận & Lưu Bữa Ăn'
+                : '✓ Lưu Vào Nhật Ký'}
+            </Text>
           )}
         </TouchableOpacity>
       </View>

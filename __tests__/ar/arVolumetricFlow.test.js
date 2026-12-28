@@ -231,13 +231,21 @@ describe('AR Volumetric Scanning Flow (iOS ARKit + Depth Anything V2 + Fallback)
     expect(screen.getByText('✨ AI Vision • Ước lượng')).toBeTruthy();
     expect(screen.getByTestId('scan-clinical-warning-banner')).toBeTruthy();
 
+    const alertSpy = jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
+
     await fireEvent.press(screen.getByTestId('scan-btn-save'));
+    expect(onSaveMeal).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const confirmBtn = alertSpy.mock.calls[0][2].find((b) => b.style === 'destructive');
+    confirmBtn.onPress();
+
     expect(onSaveMeal).toHaveBeenCalledTimes(1);
     expect(onSaveMeal.mock.calls[0][0].items[0]).toMatchObject({
       foodCode: 'CUSTOM_BUN_RIEU_CUA',
       recognitionSource: 'GEMINI_EXTERNAL',
       aiEstimated: true,
     });
+    alertSpy.mockRestore();
 
     // When scanned by YOLO, Deep AI rescan button appears and triggers callback
     await rerender(

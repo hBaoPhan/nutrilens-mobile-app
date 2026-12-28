@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { render, screen, fireEvent } from '@testing-library/react-native';
 import { ScanResultSheet } from '../../src/components/scanner/ScanResultSheet';
 
@@ -25,8 +26,9 @@ describe('Module 5: ScanResultSheet (Clinical Allergy Banner, Portion Math & Sav
     ],
   };
 
-  test('renders critical allergy warning banner, rescales portion 150%, and submits meal payload', async () => {
+  test('renders critical allergy warning banner, rescales portion 150%, and requires 2-step safety confirmation before saving', async () => {
     const onSaveMeal = jest.fn();
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
     await render(
       <ScanResultSheet
@@ -48,11 +50,23 @@ describe('Module 5: ScanResultSheet (Clinical Allergy Banner, Portion Math & Sav
     await fireEvent.press(screen.getByTestId('scan-meal-type-DINNER'));
     await fireEvent.press(screen.getByTestId('scan-btn-save'));
 
+    // Severe allergy triggers 2-step Safety Confirmation Gate before calling onSaveMeal
+    expect(onSaveMeal).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Xác nhận an toàn dị ứng',
+      expect.any(String),
+      expect.any(Array)
+    );
+    const confirmAction = alertSpy.mock.calls[0][2].find((b) => b.style === 'destructive');
+    confirmAction.onPress();
+
     expect(onSaveMeal).toHaveBeenCalledTimes(1);
     expect(onSaveMeal.mock.calls[0][0]).toMatchObject({
       mealType: 'DINNER',
       totalKcal: 900,
       totalWeightG: 600,
     });
+
+    alertSpy.mockRestore();
   });
 });

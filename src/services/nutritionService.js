@@ -86,7 +86,7 @@ export const nutritionService = {
     }
   },
 
-  async multiVolumetricAnalyze(components, userWeightKg = 65) {
+  async multiVolumetricAnalyze(components, userWeightKg = 65, clinicalContext = null) {
     const payload = {
       userWeightKg: parseFloat(userWeightKg) || 65.0,
       components: components.map((c) => {
@@ -107,9 +107,42 @@ export const nutritionService = {
             recognitionSource: c.recognitionSource || 'GEMINI_EXTERNAL',
           };
         }
+        if (Array.isArray(c.allergenTags) && c.allergenTags.length > 0) {
+          entry.allergenTags = c.allergenTags;
+        }
+        if (Array.isArray(c.conditionRisks) && c.conditionRisks.length > 0) {
+          entry.conditionRisks = c.conditionRisks;
+        }
+        if (c.allergenPresence && typeof c.allergenPresence === 'object') {
+          entry.allergenPresence = c.allergenPresence;
+        }
+        if (typeof c.visualAllergenNotes === 'string' && c.visualAllergenNotes.trim()) {
+          entry.visualAllergenNotes = c.visualAllergenNotes.trim();
+        }
         return entry;
       }),
     };
+
+    if (clinicalContext && typeof clinicalContext === 'object') {
+      if (clinicalContext.userAllergies) {
+        payload.userAllergies = clinicalContext.userAllergies;
+      }
+      if (clinicalContext.userHealthConditions) {
+        payload.userHealthConditions = clinicalContext.userHealthConditions;
+      }
+      if (typeof clinicalContext.todayConsumedCarbG === 'number' && clinicalContext.todayConsumedCarbG >= 0) {
+        payload.todayConsumedCarbG = Number(clinicalContext.todayConsumedCarbG.toFixed(1));
+      }
+      if (typeof clinicalContext.todayConsumedFatG === 'number' && clinicalContext.todayConsumedFatG >= 0) {
+        payload.todayConsumedFatG = Number(clinicalContext.todayConsumedFatG.toFixed(1));
+      }
+      if (typeof clinicalContext.todayConsumedKcal === 'number' && clinicalContext.todayConsumedKcal >= 0) {
+        payload.todayConsumedKcal = Number(clinicalContext.todayConsumedKcal.toFixed(1));
+      }
+      if (typeof clinicalContext.dailyCalorieGoal === 'number' && clinicalContext.dailyCalorieGoal > 0) {
+        payload.dailyCalorieGoal = Math.round(clinicalContext.dailyCalorieGoal);
+      }
+    }
 
     try {
       const res = await httpClient.post(
