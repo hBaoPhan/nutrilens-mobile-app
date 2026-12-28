@@ -65,7 +65,7 @@ export function RecommendationCard({ recommendation, onSelectDish }) {
           testID="recommendation-meal-badge"
           style={[homeStyles.recommendMealBadge, { color: colors.textMuted }]}
         >
-          {normalized.targetMealType} • {normalized.targetMealKcal} kcal
+          {normalized.targetMealType}
         </Text>
       </View>
 
