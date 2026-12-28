@@ -47,6 +47,8 @@ export const API_ENDPOINTS = {
   MEAL_LOGS: '/api/v1/nutrition/meal-logs',
   WATER_LOGS_TODAY: '/api/v1/water-logs/today',
   WATER_LOGS_ADD: '/api/v1/water-logs/add',
+  NOTIFICATIONS: '/api/v1/notifications',
+  NOTIFICATIONS_READ_ALL: '/api/v1/notifications/read-all',
 
   // Recommendation Service
   RECOMMENDATIONS_NEXT_MEAL: '/api/v1/nutrition/recommendations/next-meal',

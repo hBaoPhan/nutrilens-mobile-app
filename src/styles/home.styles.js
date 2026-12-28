@@ -18,6 +18,11 @@ export const homeStyles = StyleSheet.create({
     flex: 1,
     paddingRight: SPACING.sm,
   },
+  headerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
   greetingTitle: {
     fontSize: 23,
     fontWeight: '800',
