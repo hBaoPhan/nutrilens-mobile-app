@@ -68,7 +68,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { user } = useAuth();
-  const { addMealLog } = useNutrition();
+  const { addMealLog, todaySummary } = useNutrition();
 
   const nativeArAvailable = useMemo(() => isNativeArAvailable(), []);
 
@@ -237,6 +237,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
       );
       const segResult = await visionService.segmentImage(preparedUri, arCapture, {
         forceGemini,
+        userAllergies: user?.allergies || '',
       });
 
       if (!segResult || !segResult.items || segResult.items.length === 0) {
@@ -284,11 +285,23 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         recognitionSource: item.recognitionSource,
         isExternalDish: item.isExternalDish,
         inlineNutrition: item.isExternalDish ? item.inlineNutrition : null,
+        allergenTags: item.allergenTags || [],
+        conditionRisks: item.conditionRisks || [],
+        allergenPresence: item.allergenPresence || null,
+        visualAllergenNotes: item.visualAllergenNotes || null,
       }));
 
       const analysis = await nutritionService.multiVolumetricAnalyze(
         components,
-        user.weightKg || 65
+        user.weightKg || 65,
+        {
+          userAllergies: user.allergies || '',
+          userHealthConditions: user.healthConditions || '',
+          todayConsumedCarbG: todaySummary?.totalCarbG || 0,
+          todayConsumedFatG: todaySummary?.totalFatG || 0,
+          todayConsumedKcal: todaySummary?.totalKcal || 0,
+          dailyCalorieGoal: user.dailyCalorieGoal || 2000,
+        }
       );
 
       setAnalysisResult(analysis);
@@ -635,6 +648,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           isDeepRescanning={isDeepRescanning}
           healthConditions={user.healthConditions || ''}
           allergies={user.allergies || ''}
+          todaySummary={todaySummary}
           onSaveMeal={handleSaveMeal}
           onCancel={handleResetScan}
           isSaving={isSaving}

@@ -18,7 +18,11 @@ import {
   HEALTH_CONDITIONS,
   FOOD_ALLERGIES,
   parseCodeCsv,
+  parseAllergyEntries,
   toggleCodeInCsv,
+  toggleAllergyInCsv,
+  toggleAllergySeverityInCsv,
+  getAllergySeverity,
   formatHealthSummaryVn,
 } from '../utils/clinicalHealth';
 import {
@@ -206,13 +210,17 @@ export function ProfileScreen({ onOpenWizard }) {
   };
 
   const activeConditions = parseCodeCsv(healthConditions);
-  const activeAllergies = parseCodeCsv(allergies);
+  const activeAllergyEntries = parseAllergyEntries(allergies);
+  const activeAllergies = activeAllergyEntries.map((e) => e.code);
   const selectedConditionItems = HEALTH_CONDITIONS.filter((item) =>
     activeConditions.includes(item.code)
   );
   const selectedAllergyItems = FOOD_ALLERGIES.filter((item) =>
     activeAllergies.includes(item.code)
-  );
+  ).map((item) => ({
+    ...item,
+    severity: getAllergySeverity(allergies, item.code) || 'SEVERE',
+  }));
   const healthSummary = formatHealthSummaryVn(healthConditions, allergies);
 
   const inputThemeStyle = {
@@ -1154,7 +1162,7 @@ export function ProfileScreen({ onOpenWizard }) {
                             ]}
                             onPress={() =>
                               setAllergies((prev) =>
-                                toggleCodeInCsv(prev, item.code)
+                                toggleAllergyInCsv(prev, item.code)
                               )
                             }
                             activeOpacity={0.7}
@@ -1175,6 +1183,75 @@ export function ProfileScreen({ onOpenWizard }) {
                         );
                       })}
                     </View>
+
+                    {selectedAllergyItems.length > 0 && (
+                      <View
+                        style={[
+                          profileStyles.allergySeveritySection,
+                          { borderTopColor: colors.border },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            profileStyles.allergySeverityHint,
+                            { color: colors.textMuted },
+                          ]}
+                        >
+                          Mức độ dị ứng (chạm để chuyển Nặng / Nhẹ):
+                        </Text>
+                        {selectedAllergyItems.map((item) => {
+                          const isMild = item.severity === 'MILD';
+                          return (
+                            <View
+                              key={item.code}
+                              style={profileStyles.allergySeverityRow}
+                            >
+                              <Text
+                                style={[
+                                  profileStyles.allergySeverityName,
+                                  { color: colors.text },
+                                ]}
+                              >
+                                {item.label}
+                              </Text>
+                              <TouchableOpacity
+                                testID={`btn-allergy-severity-${item.code}`}
+                                style={[
+                                  profileStyles.allergySeverityToggle,
+                                  {
+                                    backgroundColor: isMild
+                                      ? colors.warningBg
+                                      : colors.dangerLight,
+                                    borderColor: isMild
+                                      ? colors.warning
+                                      : colors.danger,
+                                  },
+                                ]}
+                                onPress={() =>
+                                  setAllergies((prev) =>
+                                    toggleAllergySeverityInCsv(prev, item.code)
+                                  )
+                                }
+                                activeOpacity={0.75}
+                              >
+                                <Text
+                                  style={[
+                                    profileStyles.allergySeverityToggleText,
+                                    {
+                                      color: isMild
+                                        ? colors.warning
+                                        : colors.danger,
+                                    },
+                                  ]}
+                                >
+                                  {isMild ? 'Nhạy cảm nhẹ' : 'Nặng (Sốc phản vệ)'}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    )}
                   </View>
 
                   <View style={profileStyles.quickEditActionsRow}>

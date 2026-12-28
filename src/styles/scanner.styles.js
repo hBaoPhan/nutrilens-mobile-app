@@ -627,24 +627,114 @@ export const scannerStyles = StyleSheet.create({
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
     marginBottom: SPACING.sm,
+    gap: 8,
   },
   warningBoxCritical: {
     backgroundColor: COLORS.dangerLight,
     borderColor: COLORS.danger,
   },
+  warningHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   warningTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#92400E',
-    marginBottom: 4,
   },
   warningTitleCritical: {
     color: '#B91C1C',
+  },
+  warningAlertCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    borderRadius: RADIUS.md,
+    padding: 8,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(180, 83, 9, 0.16)',
+  },
+  warningAlertCardCritical: {
+    borderColor: 'rgba(185, 28, 28, 0.28)',
+  },
+  warningAlertCardDismissed: {
+    opacity: 0.65,
+    borderColor: 'rgba(22, 163, 74, 0.35)',
+    backgroundColor: 'rgba(236, 253, 245, 0.85)',
+  },
+  warningAlertHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  warningAlertTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.text,
+    flexShrink: 1,
+  },
+  warningPresenceChip: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADIUS.sm,
+    backgroundColor: '#FEE2E2',
+  },
+  warningPresenceChipHidden: {
+    backgroundColor: '#FFEDD5',
+  },
+  warningPresenceChipMay: {
+    backgroundColor: '#FEF3C7',
+  },
+  warningPresenceChipDone: {
+    backgroundColor: '#DCFCE7',
+  },
+  warningPresenceText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#991B1B',
+  },
+  warningPresenceTextMay: {
+    color: '#92400E',
+  },
+  warningPresenceTextDone: {
+    color: '#166534',
   },
   warningLine: {
     fontSize: 11,
     color: COLORS.textSecondary,
     lineHeight: 16,
-    marginTop: 2,
+  },
+  warningMetricText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#92400E',
+    ...TYPOGRAPHY.tabularNums,
+  },
+  warningRemoveToggleBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: '#D97706',
+    backgroundColor: '#FFFBEB',
+  },
+  warningRemoveToggleBtnActive: {
+    borderColor: '#16A34A',
+    backgroundColor: '#DCFCE7',
+  },
+  warningRemoveToggleText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  warningRemoveToggleTextActive: {
+    color: '#166534',
+  },
+  sheetSaveBtnDanger: {
+    backgroundColor: COLORS.danger,
   },
 });
