@@ -13,6 +13,7 @@ import { useNutrition } from '../context/NutritionContext';
 import { computeActivityStreak } from '../utils/streakCalculator';
 import { buildLocalFallbackRecommendation } from '../utils/recommendationNormalizer';
 import { StreakFlameBadge } from '../components/common/StreakFlameBadge';
+import { NotificationBellModal } from '../components/dashboard/NotificationBellModal';
 import { CalorieGaugeCard } from '../components/dashboard/CalorieGaugeCard';
 import { MacroMetricsRow } from '../components/dashboard/MacroMetricsRow';
 import { MealQuickCards } from '../components/dashboard/MealQuickCards';
@@ -108,12 +109,18 @@ export function HomeScreen({ onNavigateTab }) {
               Theo dõi dinh dưỡng định lượng mỗi ngày
             </Text>
           </View>
-          <StreakFlameBadge
-            testID="home-streak-flame"
-            streakDays={streak.streakDays}
-            isActiveToday={streak.isActiveToday}
-            onPress={() => onNavigateTab && onNavigateTab('Insights')}
-          />
+          <View style={homeStyles.headerActionsRow}>
+            <NotificationBellModal
+              isAuthenticated={isAuthenticated}
+              refreshKey={allMealLogs.length + waterMl}
+            />
+            <StreakFlameBadge
+              testID="home-streak-flame"
+              streakDays={streak.streakDays}
+              isActiveToday={streak.isActiveToday}
+              onPress={() => onNavigateTab && onNavigateTab('Insights')}
+            />
+          </View>
         </View>
 
         {/* 2. Unified Hero Volumetric Calibration Arc + Macro Breakdown */}
