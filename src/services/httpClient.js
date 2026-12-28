@@ -185,8 +185,9 @@ export const httpClient = {
         });
       }
 
+      const targetHostLabel = useAiBase ? ApiConfig.getAiServiceUrl() : ApiConfig.getBaseUrl();
       throw new ApiError(
-        `Không thể kết nối máy chủ (${ApiConfig.getBaseUrl()}). Vui lòng kiểm tra mạng.`,
+        `Không thể kết nối máy chủ (${targetHostLabel}). Vui lòng kiểm tra mạng.`,
         {
           status: 0,
           code: 'NETWORK_ERROR',
@@ -215,13 +216,38 @@ export const httpClient = {
     return this.request(path, { ...options, method: 'DELETE' });
   },
 
-  uploadFormData(path, formData, options = {}) {
-    return this.request(path, {
-      timeoutMs: 25000,
-      ...options,
-      method: 'POST',
-      body: formData,
-      isFormData: true,
-    });
+  async uploadFormData(path, formData, options = {}) {
+    const isTestEnv = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
+    const maxRetries =
+      typeof options.retryAttempts === 'number'
+        ? Math.max(0, options.retryAttempts)
+        : isTestEnv
+          ? 0
+          : 1;
+    const retryDelayMs =
+      typeof options.retryDelayMs === 'number' ? Math.max(0, options.retryDelayMs) : 350;
+
+    let attempt = 0;
+    while (true) {
+      try {
+        return await this.request(path, {
+          timeoutMs: 25000,
+          ...options,
+          method: 'POST',
+          body: formData,
+          isFormData: true,
+        });
+      } catch (err) {
+        const isTransientNetworkErr =
+          err instanceof ApiError && err.code === 'NETWORK_ERROR' && attempt < maxRetries;
+        if (!isTransientNetworkErr) {
+          throw err;
+        }
+        attempt += 1;
+        if (retryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        }
+      }
+    }
   },
 };

@@ -290,7 +290,6 @@ export function ScannerScreen({ onClose, onScanComplete }) {
       } else {
         const photo = await cameraRef.current.takePictureAsync({
           quality: 0.85,
-          skipProcessing: true,
         });
 
         if (photo && photo.uri) {
@@ -302,6 +301,7 @@ export function ScannerScreen({ onClose, onScanComplete }) {
         }
       }
     } catch (e) {
+      console.warn('[NutriLens] Camera capture failed, falling back to simulated capture:', e?.message || e);
       await processCapturedAsset({
         uri: 'file://simulated_capture.jpg',
         skipCrop: true,
