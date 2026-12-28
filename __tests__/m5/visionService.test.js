@@ -4,6 +4,7 @@ import {
   normalizeSegmentationResponse,
   normalizeUploadFileUri,
   resolveUploadFileMeta,
+  buildMultipartFilePart,
 } from '../../src/services/visionService';
 import { ApiConfig, PRODUCTION_API_URL, STORAGE_KEYS } from '../../src/config/api';
 
@@ -106,5 +107,47 @@ describe('Module 5: visionService (YOLOv8-seg Gateway Upload & Normalization)', 
     expect(loaded.serverIp).toBe(PRODUCTION_API_URL);
     expect(loaded.aiCustomUrl).toBe('');
     expect(ApiConfig.getAiServiceUrl()).toBe(PRODUCTION_API_URL);
+  });
+
+  test('builds Expo SDK 58 WinterCG-compatible FormDataPart with bytes() from local file URI', async () => {
+    const OriginalXHR = global.XMLHttpRequest;
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+
+    class MockLocalFileXHR {
+      open(method, uri) {
+        this.method = method;
+        this.uri = uri;
+      }
+      send() {
+        this.status = 0;
+        this.response = jpegBytes.buffer;
+        if (this.onload) this.onload();
+      }
+    }
+    MockLocalFileXHR.__isNutriLensMock = true;
+    global.XMLHttpRequest = MockLocalFileXHR;
+
+    try {
+      const part = await buildMultipartFilePart('file:///tmp/food_scan.jpg');
+      expect(part.name).toBe('food_scan.jpg');
+      expect(part.type).toBe('image/jpeg');
+      expect(typeof part.bytes).toBe('function');
+      const resolved = await part.bytes();
+      expect(resolved).toBeInstanceOf(Uint8Array);
+      expect(Array.from(resolved)).toEqual([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+
+      // Verify against Expo SDK 58's actual convertFormDataAsync serializer!
+      const { convertFormDataAsync } = require('expo/build/winter/fetch/convertFormData');
+      const fd = {
+        entries: () => [['image', part]],
+      };
+      const serialized = await convertFormDataAsync(fd, '----TestBoundary1234');
+      expect(serialized.body).toBeInstanceOf(Uint8Array);
+      const headerText = Buffer.from(serialized.body).toString('latin1');
+      expect(headerText).toContain('filename="food_scan.jpg"');
+      expect(headerText).toContain('content-type: image/jpeg');
+    } finally {
+      global.XMLHttpRequest = OriginalXHR;
+    }
   });
 });
