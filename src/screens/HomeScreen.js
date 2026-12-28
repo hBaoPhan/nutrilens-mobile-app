@@ -109,16 +109,16 @@ export function HomeScreen({ onNavigateTab }) {
               Theo dõi dinh dưỡng định lượng mỗi ngày
             </Text>
           </View>
-          <View style={homeStyles.headerActionsRow}>
-            <NotificationBellModal
-              isAuthenticated={isAuthenticated}
-              refreshKey={allMealLogs.length + waterMl}
-            />
+          <View style={homeStyles.headerActionsRow} testID="home-header-actions">
             <StreakFlameBadge
               testID="home-streak-flame"
               streakDays={streak.streakDays}
               isActiveToday={streak.isActiveToday}
               onPress={() => onNavigateTab && onNavigateTab('Insights')}
+            />
+            <NotificationBellModal
+              isAuthenticated={isAuthenticated}
+              refreshKey={allMealLogs.length + waterMl}
             />
           </View>
         </View>

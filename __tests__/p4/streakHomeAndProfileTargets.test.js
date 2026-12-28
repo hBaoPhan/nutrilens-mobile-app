@@ -113,6 +113,12 @@ describe('P4: Streak Flame, Home Recommendation Order & Profile Targets / Modals
     );
 
     expect(await screen.findByTestId('home-streak-flame')).toBeTruthy();
+    expect(await screen.findByTestId('btn-notifications-bell')).toBeTruthy();
+    const headerActions = screen.getAllByTestId(/^(home-streak-flame|btn-notifications-bell)$/);
+    expect(headerActions.map((node) => node.props.testID)).toEqual([
+      'home-streak-flame',
+      'btn-notifications-bell',
+    ]);
     expect(await screen.findByTestId('home-section-recommendation')).toBeTruthy();
     expect(await screen.findByTestId('home-section-tip')).toBeTruthy();
 
