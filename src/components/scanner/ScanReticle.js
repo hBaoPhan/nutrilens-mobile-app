@@ -10,64 +10,93 @@ function isTiltOptimal(tiltDeg) {
   return typeof tiltDeg === 'number' && tiltDeg >= 35 && tiltDeg <= 85;
 }
 
-export function ScanReticle({ statusMessage, arTelemetry = null }) {
+export function ScanReticle({
+  statusMessage,
+  arTelemetry = null,
+  frameSize = null,
+  onFrameLayout = null,
+}) {
   const arActive = Boolean(arTelemetry && arTelemetry.active);
   const planeDetected = Boolean(arTelemetry && arTelemetry.planeDetected);
   const hasLidar = Boolean(arTelemetry && arTelemetry.hasLidarDepth);
   const distanceCm = arTelemetry?.distanceCm ?? null;
   const tiltDeg = arTelemetry?.tiltDeg ?? null;
 
+  const resolvedFrameSize =
+    typeof frameSize === 'number' && frameSize > 0
+      ? frameSize
+      : scannerStyles.scanFrame.width;
+  const halfFrame = resolvedFrameSize / 2;
+
   const bracketColorStyle =
     arActive && !planeDetected ? scannerStyles.cornerBracketScanning : null;
 
   return (
-    <View style={scannerStyles.centerReticleContainer}>
+    <View
+      style={scannerStyles.centerReticleContainer}
+      pointerEvents="none"
+      testID="scanner-reticle-layer"
+    >
       {arActive && (
-        <View style={scannerStyles.arTelemetryRow} testID="ar-telemetry-bar">
-          <View
-            style={[
-              scannerStyles.arTelemetryChip,
-              hasLidar && scannerStyles.arTelemetryChipLidar,
-            ]}
-          >
-            <Text style={scannerStyles.arTelemetryChipText}>
-              {hasLidar ? 'LiDAR 3D' : 'ARKit + Depth AI'}
-            </Text>
-          </View>
-
-          <View
-            style={[
-              scannerStyles.arTelemetryChip,
-              distanceCm !== null &&
-                (isDistanceOptimal(distanceCm)
-                  ? scannerStyles.arTelemetryChipGood
-                  : scannerStyles.arTelemetryChipWarn),
-            ]}
-          >
-            <Text style={scannerStyles.arTelemetryChipText}>
-              {distanceCm !== null ? `${Math.round(distanceCm)} cm` : 'Quét mặt bàn...'}
-            </Text>
-          </View>
-
-          {tiltDeg !== null && (
+        <View
+          style={[
+            scannerStyles.arTelemetrySlot,
+            { marginBottom: halfFrame + 14 },
+          ]}
+        >
+          <View style={scannerStyles.arTelemetryRow} testID="ar-telemetry-bar">
             <View
               style={[
                 scannerStyles.arTelemetryChip,
-                isTiltOptimal(tiltDeg)
-                  ? scannerStyles.arTelemetryChipGood
-                  : scannerStyles.arTelemetryChipWarn,
+                hasLidar && scannerStyles.arTelemetryChipLidar,
               ]}
             >
               <Text style={scannerStyles.arTelemetryChipText}>
-                Góc {Math.round(tiltDeg)}°
+                {hasLidar ? 'LiDAR 3D' : 'ARKit + Depth AI'}
               </Text>
             </View>
-          )}
+
+            <View
+              style={[
+                scannerStyles.arTelemetryChip,
+                distanceCm !== null &&
+                  (isDistanceOptimal(distanceCm)
+                    ? scannerStyles.arTelemetryChipGood
+                    : scannerStyles.arTelemetryChipWarn),
+              ]}
+            >
+              <Text style={scannerStyles.arTelemetryChipText}>
+                {distanceCm !== null ? `${Math.round(distanceCm)} cm` : 'Quét mặt bàn...'}
+              </Text>
+            </View>
+
+            {tiltDeg !== null && (
+              <View
+                style={[
+                  scannerStyles.arTelemetryChip,
+                  isTiltOptimal(tiltDeg)
+                    ? scannerStyles.arTelemetryChipGood
+                    : scannerStyles.arTelemetryChipWarn,
+                ]}
+              >
+                <Text style={scannerStyles.arTelemetryChipText}>
+                  Góc {Math.round(tiltDeg)}°
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
       )}
 
-      <View style={scannerStyles.scanFrame}>
-        {/* 4 Corner Brackets (emerald when locked, amber while scanning AR plane) */}
+      <View
+        testID="scanner-reticle-frame"
+        onLayout={onFrameLayout}
+        style={[
+          scannerStyles.scanFrame,
+          { width: resolvedFrameSize, height: resolvedFrameSize },
+        ]}
+      >
+        {/* 4 Corner Brackets (orange when locked, amber while scanning AR plane) */}
         <View
           style={[
             scannerStyles.cornerBracket,
@@ -101,11 +130,18 @@ export function ScanReticle({ statusMessage, arTelemetry = null }) {
         <Text style={scannerStyles.crosshair}>+</Text>
       </View>
 
-      {/* Floating Guidance Banner */}
-      <View style={scannerStyles.guidancePill}>
-        <Text style={scannerStyles.guidanceText}>
-          {statusMessage || 'Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)'}
-        </Text>
+      {/* Floating Guidance Banner anchored below reticle without shifting reticle center */}
+      <View
+        style={[
+          scannerStyles.guidanceSlot,
+          { marginTop: halfFrame + 18 },
+        ]}
+      >
+        <View style={scannerStyles.guidancePill}>
+          <Text style={scannerStyles.guidanceText}>
+            {statusMessage || 'Đặt đĩa thức ăn vào giữa khung quét (30-50 cm)'}
+          </Text>
+        </View>
       </View>
     </View>
   );

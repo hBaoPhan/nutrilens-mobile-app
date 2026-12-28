@@ -16,7 +16,10 @@ import { useAuth } from '../context/AuthContext';
 import { useNutrition } from '../context/NutritionContext';
 import { visionService } from '../services/visionService';
 import { nutritionService } from '../services/nutritionService';
-import { cropImageToReticleSquare } from '../utils/imageCropper';
+import {
+  computeReticleFrameSize,
+  cropImageToReticleSquare,
+} from '../utils/imageCropper';
 import { isNativeArAvailable } from '../../modules/nutrilens-ar/src';
 import { ArCameraSurface } from '../components/scanner/ArCameraSurface';
 import { ScanReticle } from '../components/scanner/ScanReticle';
@@ -87,14 +90,45 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   const [aiClinicalSignals, setAiClinicalSignals] = useState(null);
   const [isDeepRescanning, setIsDeepRescanning] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
+  const [measuredViewport, setMeasuredViewport] = useState(null);
 
   const cameraRef = useRef(null);
+  const reticleLayoutRef = useRef(null);
   const lastCapturedAssetRef = useRef(null);
   const flashAnim = useRef(new Animated.Value(0)).current;
   // Synchronous anti-spam guard + post-capture cooldown (prevents multi-tap before React re-renders)
   const captureLockRef = useRef(false);
   const lastCaptureFinishedAtRef = useRef(0);
   const CAPTURE_COOLDOWN_MS = 1200;
+
+  const viewportWidth = measuredViewport?.width || screenWidth;
+  const viewportHeight = measuredViewport?.height || screenHeight;
+  const reticleSize = useMemo(
+    () => computeReticleFrameSize(viewportWidth, viewportHeight),
+    [viewportWidth, viewportHeight]
+  );
+
+  const handleRootLayout = useCallback((event) => {
+    const layout = event?.nativeEvent?.layout;
+    if (!layout || layout.width <= 0 || layout.height <= 0) return;
+    setMeasuredViewport((prev) => {
+      if (prev && prev.width === layout.width && prev.height === layout.height) {
+        return prev;
+      }
+      return { width: layout.width, height: layout.height };
+    });
+  }, []);
+
+  const handleReticleLayout = useCallback((event) => {
+    const layout = event?.nativeEvent?.layout;
+    if (!layout || layout.width <= 0 || layout.height <= 0) return;
+    reticleLayoutRef.current = {
+      x: layout.x,
+      y: layout.y,
+      width: layout.width,
+      height: layout.height,
+    };
+  }, []);
 
   const isArActive = Boolean(nativeArAvailable && arEnabled && facing === 'back');
   const isShutterBlocked = isProcessing || Boolean(analysisResult);
@@ -148,8 +182,33 @@ export function ScannerScreen({ onClose, onScanComplete }) {
     skipCrop = false,
     arCapture = null,
     forceGemini = false,
+    cropViewport = null,
   }) => {
-    lastCapturedAssetRef.current = { uri, width, height, skipCrop, arCapture };
+    const reticleRect = reticleLayoutRef.current;
+    const resolvedCropViewport =
+      cropViewport ||
+      (viewportWidth > 0 && viewportHeight > 0
+        ? {
+            viewportWidth,
+            viewportHeight,
+            reticleSize: reticleRect?.width || reticleSize,
+            reticleCenterX: reticleRect
+              ? reticleRect.x + reticleRect.width / 2
+              : viewportWidth / 2,
+            reticleCenterY: reticleRect
+              ? reticleRect.y + reticleRect.height / 2
+              : viewportHeight / 2,
+          }
+        : null);
+
+    lastCapturedAssetRef.current = {
+      uri,
+      width,
+      height,
+      skipCrop,
+      arCapture,
+      cropViewport: resolvedCropViewport,
+    };
     setIsProcessing(true);
     if (forceGemini) setIsDeepRescanning(true);
     setStatusMessage(
@@ -165,7 +224,9 @@ export function ScannerScreen({ onClose, onScanComplete }) {
       const preparedUri =
         skipCrop || arCapture
           ? uri
-          : await cropImageToReticleSquare(uri, width, height);
+          : await cropImageToReticleSquare(uri, width, height, {
+              viewport: resolvedCropViewport,
+            });
 
       setStatusMessage(
         forceGemini
@@ -412,13 +473,14 @@ export function ScannerScreen({ onClose, onScanComplete }) {
   }
 
   return (
-    <View style={scannerStyles.container} testID="scanner-screen-root">
+    <View
+      style={scannerStyles.container}
+      onLayout={handleRootLayout}
+      testID="scanner-screen-root"
+    >
       <ArCameraSurface
         ref={cameraRef}
-        style={[
-          scannerStyles.camera,
-          { width: screenWidth, height: screenHeight },
-        ]}
+        style={scannerStyles.camera}
         arEnabled={isArActive}
         facing={facing}
         torch={torch}
@@ -435,6 +497,14 @@ export function ScannerScreen({ onClose, onScanComplete }) {
           pointerEvents="none"
         />
       )}
+
+      {/* Independent full-screen reticle layer locked to exact 50%/50% camera center */}
+      <ScanReticle
+        statusMessage={effectiveStatusMessage}
+        arTelemetry={isArActive ? arTelemetry || { active: true } : null}
+        frameSize={reticleSize}
+        onFrameLayout={handleReticleLayout}
+      />
 
       <View
         style={scannerStyles.overlayContainer}
@@ -499,11 +569,6 @@ export function ScannerScreen({ onClose, onScanComplete }) {
             />
           </TouchableOpacity>
         </View>
-
-        <ScanReticle
-          statusMessage={effectiveStatusMessage}
-          arTelemetry={isArActive ? arTelemetry || { active: true } : null}
-        />
 
         <View
           style={[

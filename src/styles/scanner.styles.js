@@ -10,7 +10,11 @@ export const scannerStyles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   camera: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   flashOverlay: {
     position: 'absolute',
@@ -29,7 +33,7 @@ export const scannerStyles = StyleSheet.create({
     bottom: 0,
     backgroundColor: 'transparent',
     justifyContent: 'space-between',
-    zIndex: 2,
+    zIndex: 3,
   },
 
   // Top Bar
@@ -69,10 +73,30 @@ export const scannerStyles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // Center Reticle & Viewfinder
+  // Center Reticle & Viewfinder (explicit full-screen absolute layer anchored to exact 50%/50% camera center)
   centerReticleContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 2,
+  },
+  arTelemetrySlot: {
+    position: 'absolute',
+    left: SPACING.md,
+    right: SPACING.md,
+    bottom: '50%',
+    alignItems: 'center',
+  },
+  guidanceSlot: {
+    position: 'absolute',
+    left: SPACING.md,
+    right: SPACING.md,
+    top: '50%',
+    alignItems: 'center',
   },
   scanFrame: {
     width: SCAN_FRAME_SIZE,
@@ -129,7 +153,6 @@ export const scannerStyles = StyleSheet.create({
     paddingHorizontal: SPACING.base,
     paddingVertical: 8,
     borderRadius: RADIUS.full,
-    marginTop: 20,
     alignSelf: 'center',
   },
   guidanceText: {
@@ -490,7 +513,6 @@ export const scannerStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    marginBottom: 14,
     flexWrap: 'wrap',
   },
   arTelemetryChip: {
