@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Platform } from 'react-native';
 import { scannerStyles } from '../../styles/scanner.styles';
 
 function isDistanceOptimal(distanceCm) {
@@ -19,6 +19,15 @@ export function ScanReticle({
   const arActive = Boolean(arTelemetry && arTelemetry.active);
   const planeDetected = Boolean(arTelemetry && arTelemetry.planeDetected);
   const hasLidar = Boolean(arTelemetry && arTelemetry.hasLidarDepth);
+  const arMode = arTelemetry?.mode || '';
+  const isAndroidAr = Platform.OS === 'android' || arMode === 'AR_CORE_DEPTH';
+  const arEngineLabel = hasLidar
+    ? isAndroidAr
+      ? 'ARCore Depth 3D'
+      : 'LiDAR 3D'
+    : isAndroidAr
+      ? 'ARCore + Depth AI'
+      : 'ARKit + Depth AI';
   const distanceCm = arTelemetry?.distanceCm ?? null;
   const tiltDeg = arTelemetry?.tiltDeg ?? null;
 
@@ -52,7 +61,7 @@ export function ScanReticle({
               ]}
             >
               <Text style={scannerStyles.arTelemetryChipText}>
-                {hasLidar ? 'LiDAR 3D' : 'ARKit + Depth AI'}
+                {arEngineLabel}
               </Text>
             </View>
 

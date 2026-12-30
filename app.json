@@ -12,10 +12,11 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "NutriLens cần quyền truy cập Camera và ARKit để quét món ăn 3D và đo thể tích dinh dưỡng."
+          "cameraPermission": "NutriLens cần quyền truy cập Camera và AR (ARKit/ARCore) để quét món ăn 3D và đo thể tích dinh dưỡng."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withNutriLensAndroidAr"
     ],
     "ios": {
       "supportsTablet": true,
@@ -28,7 +29,8 @@
     "android": {
       "package": "com.nutrilens.mobile",
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.INTERNET"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
