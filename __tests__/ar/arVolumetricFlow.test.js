@@ -272,4 +272,32 @@ describe('AR Volumetric Scanning Flow (iOS ARKit + Depth Anything V2 + Fallback)
     await fireEvent.press(screen.getByTestId('scan-btn-deep-ai'));
     expect(onDeepAiRescan).toHaveBeenCalledTimes(1);
   });
+
+  test('exposes Android ARCore native module config, EAS APK build profiles, and ARCore reticle label', async () => {
+    const moduleConfig = require('../../modules/nutrilens-ar/expo-module.config.json');
+    expect(moduleConfig.platforms).toEqual(expect.arrayContaining(['apple', 'android']));
+    expect(moduleConfig.android.modules).toContain('com.nutrilens.ar.NutriLensArModule');
+
+    const appConfig = require('../../app.json');
+    expect(appConfig.expo.plugins).toContain('./plugins/withNutriLensAndroidAr');
+
+    const easConfig = require('../../eas.json');
+    expect(easConfig.build.development.android.buildType).toBe('apk');
+    expect(easConfig.build.preview.android.buildType).toBe('apk');
+
+    await render(
+      <ScanReticle
+        statusMessage="Đã khóa mặt bàn 3D"
+        arTelemetry={{
+          active: true,
+          planeDetected: true,
+          distanceCm: 38,
+          tiltDeg: 55,
+          hasLidarDepth: true,
+          mode: 'AR_CORE_DEPTH',
+        }}
+      />
+    );
+    expect(screen.getByText('ARCore Depth 3D')).toBeTruthy();
+  });
 });
